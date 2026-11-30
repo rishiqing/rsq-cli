@@ -104,6 +104,96 @@ rsq --format json todo workflow inspect --process-id '<待办的实例ID>' --ste
   jq -e '.result | objects | {scope, target, actions: .step.actions}'
 ```
 
+### 从父步骤发起子流程
+
+用父实例的实际步骤 ID 发起，CLI 会识别它属于哪个项目或独立流程，并检查目标应用。步骤配置了唯一子应用时可以直接运行下列命令。
+
+```sh
+rsq workflow instance child start --process-id '<父实例ID>' --step-id '<实例步骤ID>' --name '供应商复核' --yes
+```
+
+如果有多个候选，按提示用 `--application-id` 选定目标。成功结果的 `target` 指向新建子实例，`relationVerified` 表示已在父步骤下读回这条关联。
+
+### 从零配置标准流程
+
+独立流程从 `workflow template context` 选择「标准模式」，用 `workflow template apply` 创建应用。项目内用 `project module create --type workflow` 创建模块，从 `project workflow modules list` 取得应用 ID；后续配置使用 `project workflow` 前缀并传 `projectId`。
+
+以金额审批为例，先创建表单、步骤及办理人：
+
+1. 用 `workflow form define` 创建「报销信息」表单，字段可以写成 `{"name":"金额","type":"Number","decimalNum":0,"isRequired":true}`。
+2. 从 `workflow configuration inspect` 取得初始步骤，用 `workflow step configure` 把它命名为「申请报销」，用 `patch.formId` 绑定表单。用 `workflow step insert` 添加「财务复核」「部门复核」两个普通步骤，再用 `step configure` 指定有权限的办理人或角色。
+3. 从 `configuration inspect` 读取实际步骤、字段 ID，从 `configuration graph inspect` 读取 `arrangementVersion`。把它们填进下例的 `gateway.json`。初始图中紧接申请步骤排列的办理步骤可直接移入分支。
+
+```json
+{
+  "applicationId": "101",
+  "expectedArrangement": "<arrangementVersion>",
+  "kind": "exclusive",
+  "stepId": "201",
+  "branches": [
+    {"rule": {"fieldId": "301", "operator": "gt", "value": 5000}, "stepIds": ["202"]},
+    {"otherwise": true, "stepIds": ["203"]}
+  ]
+}
+```
+
+```sh
+rsq workflow configuration gateway create --input gateway.json --dry-run
+rsq workflow configuration gateway create --input gateway.json --yes
+rsq workflow configuration graph inspect --application-id 101
+```
+
+排他网关使用 `exclusive`，包容网关使用 `inclusive`。每条分支支持源步骤表单的一个条件：数字比较，或选项、下拉菜单的 `anyOf`（例如 `{"fieldId":"302","operator":"anyOf","options":["差旅"]}`）。二选一的数字不等式可以用 `otherwise: true` 自动补齐另一侧，三个类别分流时应逐条指定选项。当前从零创建支持主线上分流再汇合；嵌套网关、跨步骤取条件及同一分支组合多个字段仍需在网页配置。
+
+网关创建成功时会部署并读回条件和连线。若中途失败并返回 `resumeToken`，保留原输入，按错误提示用同一登录会话继续。验证实际路由时，用 `workflow instance start` 发起两个实例，在申请步骤分别填写 5000 和 5001，完成步骤，从 `instance inspect` 核对当前办理步骤。
+
+### 在连线上配置动作
+
+从最新的 `configuration graph inspect` 选一条 `editable: true` 的连线，将 `from` 和 `to` 原样交给 `configuration action context`。例如，给流程申请人发消息，可在当前连线查询服务端提供的动态角色：
+
+```sh
+rsq workflow configuration action context --application-id 101 --from 201 --to 202 --action-type send-message
+```
+
+将返回的 `arrangementVersion`、连线和角色 ID 填入 `actions.json`。示例使用应用身份发送消息。
+
+```json
+{
+  "applicationId": "101",
+  "expectedArrangement": "<arrangementVersion>",
+  "actionEdits": [{
+    "op": "add", "type": "send-message", "from": "201", "to": "202",
+    "config": {
+      "senderType": "flowApplication", "title": "报销进度", "content": "报销已进入复核",
+      "roles": [{"id": "processInfoCreator"}]
+    }
+  }]
+}
+```
+
+```sh
+rsq workflow configuration graph apply --input actions.json --dry-run
+rsq workflow configuration graph apply --input actions.json --yes
+```
+
+- **流程通知（`notify-flow`）**：从 `members` 或 `notificationRoles` 选择接收人，填写正文。
+- **发送消息（`send-message`）**：可以选择个人、流程应用或 Webhook 发送方式；成员和动态角色由当前连线决定。个人发送身份的重新绑定须按 Schema 显式指定。
+- **发起流程（`start-flow`）**：用 `workflow find` 找到可发起的目标应用，指定新实例名称和发起人或动态角色。
+- **数据变更（`data-change`）**：从 `datasheetLinks` 选择上游步骤的「数据表关联」字段，再用该 `stepId` 和 `fieldId` 重查动作上下文。从 `targetFields` 选择可写列及其操作符。动作执行在该实例表单实际选中的记录上。
+- **关闭和跳转（`close-flow`、`skip-flow`）**：按 Schema 指定连线；跳转还需要可达的回退步骤。
+
+保存动作会部署当前编排并读回流程图与监听器。可以在同一提交中配置多条连线。通知和发送消息在实例走到对应连线时触发，由服务端异步投递。同一收件人、同一来源和同一实例的通知可能合并，后续「步骤开启」或「流程完成」会更新收件箱里同一条记录。已有条件分支内插入步骤可用 `branchEdits`，对应当次读取的 `conditionId`、`insertStepId` 和连线端点。
+
+## 数据表记录进展
+
+```sh
+rsq datasheet record progress list --project-id '<项目ID>' --datasheet-id '<表ID>' --record-id '<记录ID>'
+rsq datasheet record progress add --project-id '<项目ID>' --datasheet-id '<表ID>' --record-id '<记录ID>' --text '已核对首批交付'
+rsq datasheet record progress remove --project-id '<项目ID>' --datasheet-id '<表ID>' --record-id '<记录ID>' --progress-id '<进展ID>' --yes
+```
+
+`progress list` 对应网页记录详情的「进展」页。`datasheet record activity list` 缺省查操作记录，也可传 `--type 3` 查进展。下一页沿用相同筛选并传入返回的游标。
+
 ## 复盘
 
 填写日、周、月复盘，先查 `replay report context`，使用返回的 `replayCollectTemplateComponentId` 填写问题。若复盘 `id` 为空，先运行 `replay report create`。

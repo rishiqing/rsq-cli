@@ -1,5 +1,6 @@
 import { asObject, type JsonObject } from './core.js'
 import { datasheetVisibility } from './datasheet-visibility.js'
+import { mutateProgress, progressEntries, progressItem, readRecordActivity } from './record-progress.js'
 import { requireUsage, usageData, usageError, usageHash, usageId, usageRows, usageSnapshotPage, type UsageRuntime } from './usage-runtime.js'
 
 function cursorRead(value: unknown,binding: unknown){
@@ -13,7 +14,7 @@ const cursorWrite=(after:unknown,binding:unknown)=>Buffer.from(JSON.stringify({q
 const html=(text:string)=>'<p>'+text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replace(/\r?\n/g,'<br>')+'</p>'
 
 export async function runRecordCollaboration(r:UsageRuntime,action:string,input:JsonObject){
-  await r.identity()
+  const actor = await r.identity()
   if(action==='task-activity'){
     const taskId=usageId(input.taskId);await r.existing('task context inspect',{taskId,...(input.projectId!==undefined&&{projectId:input.projectId})})
     const binding={taskId,projectId:input.projectId??null,identity:r.session.identity},after=cursorRead(input.cursor,binding),limit=Number(input.limit??50)
@@ -28,23 +29,37 @@ export async function runRecordCollaboration(r:UsageRuntime,action:string,input:
   // field visibility and current row membership before weak legacy endpoints.
   const record=await r.existing('datasheet record get',target)
   requireUsage(usageRows(record.records).some(row=>String(row.id)===recordId),'当前角色没有可见的目标记录。')
-  const data=usageData(await r.call('GET','/task/mt/datasheet/{datasheetId}/dataPack',{path:{datasheetId},query:{projectId}}))
-  const visible=datasheetVisibility(data,String(r.resources.mainProjectId)!==projectId)
-  if(!visible.recordIds.includes(recordId))usageError('FORBIDDEN','记录已离开当前角色可见范围。')
+  const loadVisible = async () => {
+    const data = usageData(await r.call('GET', '/task/mt/datasheet/{datasheetId}/dataPack', { path: { datasheetId }, query: { projectId } }))
+    const current = datasheetVisibility(data, String(r.resources.mainProjectId) !== projectId)
+    requireUsage(current.table.id === datasheetId, '数据表数据包与当前目标不符。')
+    if (!current.completeTable || !current.recordIds.includes(recordId)) usageError('FORBIDDEN', '记录已离开当前可确认的角色可见范围。')
+    return current
+  }
+  const visible = await loadVisible()
   const role=visible.role, editable=role.permissionMode!=='readOnly' && ['manageFields','editAll','custom'].includes(String(role.fieldEditMode))&&['all','partial'].includes(String(role.editRecordScope))&&
     (role.editRecordScope!=='partial'||asObject(asObject(role.matchRecordMap)[recordId]).canEdit===true)&&asObject(asObject(role.matchRecordMap)[recordId]).canEdit!==false
   const base={...target,revision:visible.table.revision},comments=()=>r.call('GET','/task/record/comment/list',{query:{datasheetId,recordId}}).then(usageRows)
-  if(action==='record-activity'){
-    // Historical payloads can include values of formerly visible/deleted fields.
-    // Until per-operation redaction is proven, restricted columns fail closed.
-    if(visible.fieldIds.size!==Object.keys(asObject(asObject(visible.snapshot.meta).fieldMap)).length || !visible.completeTable)usageError('FORBIDDEN','当前角色为局部字段或视图；历史原始操作可能含隐藏值，暂不开放该分支。')
-    const binding={...target,type:input.type??1,identity:r.session.identity},after=cursorRead(input.cursor,binding),limit=Number(input.limit??50)
-    if(after!==undefined&&(!Number.isSafeInteger(after)||Number(after)<0))usageError('INVALID_INPUT','记录活动游标 revision 无效。')
-    const result=usageData(await r.call('GET','/task/mt/resource/{datasheetId}/records/{recordId}/activity',{path:{datasheetId,recordId},query:{pageSize:limit,type:input.type??1,...(after!==undefined&&{maxRevision:after})}}))
-    const items=usageRows(result.changesets)
-    requireUsage(items.length<=limit && items.every(row=>Number.isSafeInteger(row.revision)),'记录活动没有返回合法版本。')
-    requireUsage(items.every((row,index)=>(after===undefined||Number(row.revision)<Number(after))&&(index===0||Number(row.revision)<Number(items[index-1].revision))),'记录活动没有保持严格倒序 revision 游标，停止以免重复分页。')
-    return {...base,items,users:result.users??[],nextCursor:items.length===limit?cursorWrite(items.at(-1)!.revision,binding):null,pagination:'server-revision-descending'}
+  if (action === 'record-activity' || action === 'record-progress-list') {
+    const type = action === 'record-progress-list' ? 3 : Number(input.type ?? 1)
+    // Raw operations may contain formerly visible columns. The progress
+    // projection below only exposes the specified record's progress entries.
+    if (type !== 3 && visible.fieldIds.size !== Object.keys(asObject(asObject(visible.snapshot.meta).fieldMap)).length)
+      usageError('FORBIDDEN', '当前角色为局部字段；历史原始操作可能含隐藏值，暂不开放该分支。')
+    const binding = { ...target, type, identity: r.session.identity }, after = cursorRead(input.cursor, binding)
+    if (after !== undefined && (!Number.isSafeInteger(after) || Number(after) < 0)) usageError('INVALID_INPUT', '记录活动游标 revision 无效。')
+    const page = await readRecordActivity(r, target, type, Number(input.limit ?? 50), after as number | undefined)
+    const pagination = { nextCursor: page.next === undefined ? null : cursorWrite(page.next, binding), pagination: 'server-revision-descending' }
+    if (type === 3) return { ...base, ...pagination, type, items: progressEntries(page.changesets, recordId).map(progressItem) }
+    return { ...base, ...pagination, type, items: page.changesets, users: page.users }
+  }
+  if (action === 'record-progress-add' || action === 'record-progress-remove') {
+    const match = asObject(asObject(role.matchRecordMap)[recordId])
+    if (role.permissionMode === 'readOnly' || role.editRecordScope === 'none' || match.canEdit === false ||
+      (role.editRecordScope === 'partial' && match.canEdit !== true)) usageError('FORBIDDEN', '当前用户没有此记录的编辑权限。')
+    if (input.expectedRevision !== undefined && input.expectedRevision !== visible.table.revision) usageError('CONTEXT_CONFLICT', '表版本已改变，请重新读取进展。')
+    return mutateProgress(r, target, input, action, actor.id as string | number, Number(visible.table.revision),
+      async () => Number((await loadVisible()).table.revision))
   }
   const before=await comments()
   if(action==='record-comments')return {...base,...usageSnapshotPage(before,input,{...target,identity:r.session.identity}),canComment:editable,nextCommands:['datasheet record comment add','datasheet record comment remove']}

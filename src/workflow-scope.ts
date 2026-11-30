@@ -31,7 +31,7 @@ const instanceScopeSteps: Workflow['steps'] = [
 export function scopeWorkflowContracts(definitions: Workflow[]): Workflow[] {
   const inherited = (command: string) => command.startsWith('workflow ') &&
     (scopedApplications.has(command.slice(9)) || scopedInstances.has(command.slice(9)))
-  const projectCommand = (command: string) => inherited(command) || command === 'workflow form records list' ? 'project ' + command : command
+  const projectCommand = (command: string) => inherited(command) || ['workflow form records list', 'workflow configuration gateway create', 'workflow configuration action context'].includes(command) ? 'project ' + command : command
   return definitions.flatMap<Workflow>(flow => {
     if (flow.command === projectCatalogue) return [{ ...flow, workflowScope: 'project', steps: scopeSteps }]
     if (!flow.command.startsWith('workflow ') || !inherited(flow.command) && !standaloneApplications.has(flow.command.slice(9))) return [flow]

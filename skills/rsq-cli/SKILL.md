@@ -38,9 +38,9 @@ description: 使用 rsq CLI 查询或修改日事清流程、绩效、OKR、行�
 
 `form describe` 返回表单定义，`form records list` 返回实际值。项目表单记录从可见流程实例和步骤读取，按 `pagination.nextPage` 翻页；本页没有匹配表单时也要看 `nextPage`。实例列表的 `target` 保留相应入口和实际 ID。沿该入口调用 `instance inspect` 获取步骤、表单值及可用动作，再按需 `fill`、`act` 或 `transfer`。实例列表按 `nextOffset` 翻页，`finished` 筛选包括已完成及已关闭，详情的 `status` 区分终态。
 
-子流程先按父实例入口运行 `instance children list --process-id`，再提供实际实例步骤 `stepId` 查询关联；`originId` 是定义 ID。子实例使用它自己实际所属的入口和项目。独立标准流程可使用 `workflow instance child start` 显式发起，CLI 核对父步骤填写权和配置允许的应用。
+子流程先按父实例入口运行 `instance children list --process-id`，再提供实际实例步骤 `stepId` 查询关联；`originId` 是定义 ID。子实例使用它自己实际所属的入口和项目。发起标准子流程用 `workflow instance child start`，CLI 从父实例识别入口，核对子步骤配置、父步骤填写权限和目标应用发起权限。已知父项目也可用 `project workflow instance child start`。配置唯一时省略 `applicationId`；有多个候选时指定要发起的应用。非交互发起须传 `--yes`。成功后用返回的 `target` 读取子实例。
 
-数据表记录协作用 `datasheet record comments list`、`comment add/remove` 和 `activity list`，始终传实际项目、表及记录 ID；只能删除本人可写记录中的评论。评论 `text` 自动按纯文本转义。记录活动按 revision 游标分页；局部字段/视图权限下暂拒绝历史原始值，避免泄露隐藏内容。任务历史另用 `task activity list`，按事件 ID 游标分页；评论、活动和任务历史的游标不能混用。
+数据表记录进展用 `datasheet record progress list/add/remove`，传当前项目、表和记录 ID。发表用 `--text`，删除用列表返回的进展 ID。记录评论用 `datasheet record comments list` 和 `comment add/remove`；评论有单独的 ID。原始活动按 revision 分页，`activity list --type 3` 查询进展，默认类型 1 查询操作记录，0 是全部类型。局部字段或视图下，历史读取遵循当前账号可见范围。任务历史另用 `task activity list`，按事件 ID 游标分页；评论、活动和任务历史的游标不能混用。
 
 经营指标先用 `okr indicator context` 发现真实侧栏权限，再查 `library list` 和 `definition inspect`；定义 ID、根指标 ID、维度/选项 ID 和字段 ID 各自独立。数据底表字段 GET 可能初始化系统字段，仍有写副作用。覆盖值清空使用业务参数，由 CLI 构造空串协议；不要自行拼数字 Map。派生/透视、公式关联、批量导入和全部周期分支的进度见 coverage。
 
@@ -139,7 +139,7 @@ OKR 规划与执行共用目标资源，不存在 CLI 自行定义的草稿状�
 
 流程应用详情会保存默认应用、增加使用次数；列表会初始化分组。`workflow form clone` 虽然使用 GET，也会新建表单及字段。按 Schema 的副作用处理，失败后读取资源核对，不能重放创建。
 
-流程先用 `configuration inspect` 和 `configuration graph inspect` 获取表单、步骤和连线。`form define/field add/field configure/field remove` 保留未修改定义；传 `expectedDefinition` 可检测过期上下文。`configuration graph apply` 使用已发现的步骤 ID 与明确连线，`configuration deploy` 后才能发起。实例通过 `instance inspect/fill/act` 发现实际字段、选项、填写和审批权限；结束或重新打开也会修改业务状态。
+流程先用 `configuration inspect` 和 `configuration graph inspect` 获取表单、步骤和连线。`form define/field add/field configure/field remove` 保留未修改定义；传 `expectedDefinition` 可检测过期上下文。修改标准编排先读 `configuration graph inspect`，取 `arrangementVersion` 和当前连线。从零建标准编排可用 `workflow template context/apply` 或创建项目流程模块、`form define`、`step insert/configure`；把表单绑到分流步骤。用 `configuration gateway create` 提供源步骤、规则、各分支办理步骤和最新 `expectedArrangement`。该命令创建并核对真实条件，部分成功按返回的 `resumeToken` 恢复。加动作前，选 `configuration graph inspect` 中 `editable: true` 的边，向 `configuration action context` 传同一 `from/to`。当前连线的成员、角色、上游表关联、可写字段和操作符从这里取。发送给发起人可用 `send-message` 和服务端返回的申请人角色；数据变更先选关联，再用 `stepId/fieldId` 读目标列。按 Schema 将 `actionEdits` 传给 `configuration graph apply`，`branchEdits` 可在已有分支插入步骤。`graph apply` 会保存并部署，再读回图和动作。实例通过 `instance inspect/fill/act` 发现实际字段、选项、填写和审批权限；结束或重新打开也会修改业务状态。
 
 普通项目任务类型使用 `task template`；项目模板内部任务类型使用 `project template task-type`，其 `projectId` 来自 `project template get.templateKanbanId`。公司级任务类型使用 `company task-type`，需要公司管理权限。选项内部 value 可省略，由 CLI 按任务 UI 的数字规则生成；已有选项的内部值不能改。`task field inspect/set` 以实际任务字段权限填写，切换类型用 `task template apply`。里程碑使用 `milestone` 命令，CLI 发现系统里程碑类型并核对模块权限，日期为单日。
 

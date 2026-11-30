@@ -29735,5 +29735,75 @@
       },
       "response": null
     }
+  ],
+  "rsq.workflow-arrangement-save-actions": [
+    {
+      "origin": "web-arrangement-contract",
+      "input": {
+        "body": {
+          "applicationId": "8001",
+          "content": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:activiti=\"http://activiti.org/bpmn\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:omgdc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:omgdi=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:g6=\"http://bpmn.io/schema/bpmn/g6/1.0\" targetNamespace=\"http://www.activiti.org/processdef\" typeLanguage=\"http://www.w3.org/2001/XMLSchema\" expressionLanguage=\"http://www.w3.org/1999/XPath\"><process id=\"flow8001\" name=\"审批\" isExecutable=\"true\"><startEvent id=\"startEvent1\"/><endEvent id=\"endEvent1\"/><userTask id=\"userTask8101\" name=\"提交\"/><userTask id=\"userTask8102\" name=\"确认\"/><sequenceFlow id=\"startEvent1-userTask8101\" sourceRef=\"startEvent1\" targetRef=\"userTask8101\"/><sequenceFlow id=\"userTask8101-userTask8102\" sourceRef=\"userTask8101\" targetRef=\"userTask8102\"/><sequenceFlow id=\"userTask8102-endEvent1\" sourceRef=\"userTask8102\" targetRef=\"endEvent1\"/></process><bpmndi:BPMNDiagram id=\"BPMNDiagram_flow8001\"><bpmndi:BPMNPlane id=\"BPMNPlane_flow8001\" bpmnElement=\"flow8001\"><bpmndi:BPMNShape id=\"BPMNShape_startEvent1\" bpmnElement=\"startEvent1\"><omgdc:Bounds x=\"0\" y=\"100\" width=\"68\" height=\"68\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_userTask8101\" bpmnElement=\"userTask8101\" g6:isRepeat=\"false\" g6:isAutoStep=\"false\"><omgdc:Bounds x=\"200\" y=\"100\" width=\"136\" height=\"58\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_userTask8102\" bpmnElement=\"userTask8102\" g6:isRepeat=\"false\" g6:isAutoStep=\"false\"><omgdc:Bounds x=\"400\" y=\"100\" width=\"136\" height=\"58\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_endEvent1\" bpmnElement=\"endEvent1\"><omgdc:Bounds x=\"600\" y=\"100\" width=\"68\" height=\"68\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_actionNode_skip_flow_example\" bpmnElement=\"actionNode_skip_flow_example\" g6:actionNodeType=\"skip-flow\"><omgdc:Bounds x=\"300\" y=\"100\" width=\"136\" height=\"58\"/></bpmndi:BPMNShape><bpmndi:BPMNEdge id=\"BPMNEdge_startEvent1-userTask8101\" bpmnElement=\"startEvent1-userTask8101\" sourceElement=\"BPMNShape_startEvent1\" targetElement=\"BPMNShape_userTask8101\"><omgdi:waypoint x=\"0\" y=\"0\"/><omgdi:waypoint x=\"0\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_userTask8102-endEvent1\" bpmnElement=\"userTask8102-endEvent1\" sourceElement=\"BPMNShape_userTask8102\" targetElement=\"BPMNShape_endEvent1\"><omgdi:waypoint x=\"0\" y=\"0\"/><omgdi:waypoint x=\"0\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_userTask8101-actionNode_skip_flow_example\" bpmnElement=\"userTask8101-actionNode_skip_flow_example\" sourceElement=\"BPMNShape_userTask8101\" targetElement=\"BPMNShape_actionNode_skip_flow_example\" g6:branchTaskColor=\"\"><omgdi:waypoint x=\"200\" y=\"100\"/><omgdi:waypoint x=\"300\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_actionNode_skip_flow_example-userTask8102\" bpmnElement=\"actionNode_skip_flow_example-userTask8102\" sourceElement=\"BPMNShape_actionNode_skip_flow_example\" targetElement=\"BPMNShape_userTask8102\" g6:branchTaskColor=\"\"><omgdi:waypoint x=\"300\" y=\"100\"/><omgdi:waypoint x=\"400\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_actionNode_skip_flow_example-userTask8101\" bpmnElement=\"actionNode_skip_flow_example-userTask8101\" sourceElement=\"BPMNShape_actionNode_skip_flow_example\" targetElement=\"BPMNShape_userTask8101\" g6:branchTaskColor=\"\" g6:isAutoBack=\"true\"><omgdi:waypoint x=\"300\" y=\"100\"/><omgdi:waypoint x=\"200\" y=\"100\"/></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram></definitions>",
+          "conditionIds": [],
+          "stepInfoListenerVOList": [
+            {
+              "applicationId": "8001",
+              "type": "backProcessListener",
+              "startNodeId": "8101",
+              "endNodeId": "8102",
+              "skipNodeId": "8101"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "/task/workflow/step/info/adjust/save/with-actions",
+        "body": {
+          "applicationId": "8001",
+          "content": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:activiti=\"http://activiti.org/bpmn\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:omgdc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:omgdi=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:g6=\"http://bpmn.io/schema/bpmn/g6/1.0\" targetNamespace=\"http://www.activiti.org/processdef\" typeLanguage=\"http://www.w3.org/2001/XMLSchema\" expressionLanguage=\"http://www.w3.org/1999/XPath\"><process id=\"flow8001\" name=\"审批\" isExecutable=\"true\"><startEvent id=\"startEvent1\"/><endEvent id=\"endEvent1\"/><userTask id=\"userTask8101\" name=\"提交\"/><userTask id=\"userTask8102\" name=\"确认\"/><sequenceFlow id=\"startEvent1-userTask8101\" sourceRef=\"startEvent1\" targetRef=\"userTask8101\"/><sequenceFlow id=\"userTask8101-userTask8102\" sourceRef=\"userTask8101\" targetRef=\"userTask8102\"/><sequenceFlow id=\"userTask8102-endEvent1\" sourceRef=\"userTask8102\" targetRef=\"endEvent1\"/></process><bpmndi:BPMNDiagram id=\"BPMNDiagram_flow8001\"><bpmndi:BPMNPlane id=\"BPMNPlane_flow8001\" bpmnElement=\"flow8001\"><bpmndi:BPMNShape id=\"BPMNShape_startEvent1\" bpmnElement=\"startEvent1\"><omgdc:Bounds x=\"0\" y=\"100\" width=\"68\" height=\"68\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_userTask8101\" bpmnElement=\"userTask8101\" g6:isRepeat=\"false\" g6:isAutoStep=\"false\"><omgdc:Bounds x=\"200\" y=\"100\" width=\"136\" height=\"58\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_userTask8102\" bpmnElement=\"userTask8102\" g6:isRepeat=\"false\" g6:isAutoStep=\"false\"><omgdc:Bounds x=\"400\" y=\"100\" width=\"136\" height=\"58\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_endEvent1\" bpmnElement=\"endEvent1\"><omgdc:Bounds x=\"600\" y=\"100\" width=\"68\" height=\"68\"/></bpmndi:BPMNShape><bpmndi:BPMNShape id=\"BPMNShape_actionNode_skip_flow_example\" bpmnElement=\"actionNode_skip_flow_example\" g6:actionNodeType=\"skip-flow\"><omgdc:Bounds x=\"300\" y=\"100\" width=\"136\" height=\"58\"/></bpmndi:BPMNShape><bpmndi:BPMNEdge id=\"BPMNEdge_startEvent1-userTask8101\" bpmnElement=\"startEvent1-userTask8101\" sourceElement=\"BPMNShape_startEvent1\" targetElement=\"BPMNShape_userTask8101\"><omgdi:waypoint x=\"0\" y=\"0\"/><omgdi:waypoint x=\"0\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_userTask8102-endEvent1\" bpmnElement=\"userTask8102-endEvent1\" sourceElement=\"BPMNShape_userTask8102\" targetElement=\"BPMNShape_endEvent1\"><omgdi:waypoint x=\"0\" y=\"0\"/><omgdi:waypoint x=\"0\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_userTask8101-actionNode_skip_flow_example\" bpmnElement=\"userTask8101-actionNode_skip_flow_example\" sourceElement=\"BPMNShape_userTask8101\" targetElement=\"BPMNShape_actionNode_skip_flow_example\" g6:branchTaskColor=\"\"><omgdi:waypoint x=\"200\" y=\"100\"/><omgdi:waypoint x=\"300\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_actionNode_skip_flow_example-userTask8102\" bpmnElement=\"actionNode_skip_flow_example-userTask8102\" sourceElement=\"BPMNShape_actionNode_skip_flow_example\" targetElement=\"BPMNShape_userTask8102\" g6:branchTaskColor=\"\"><omgdi:waypoint x=\"300\" y=\"100\"/><omgdi:waypoint x=\"400\" y=\"100\"/></bpmndi:BPMNEdge><bpmndi:BPMNEdge id=\"BPMNEdge_actionNode_skip_flow_example-userTask8101\" bpmnElement=\"actionNode_skip_flow_example-userTask8101\" sourceElement=\"BPMNShape_actionNode_skip_flow_example\" targetElement=\"BPMNShape_userTask8101\" g6:branchTaskColor=\"\" g6:isAutoBack=\"true\"><omgdi:waypoint x=\"300\" y=\"100\"/><omgdi:waypoint x=\"200\" y=\"100\"/></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram></definitions>",
+          "conditionIds": [],
+          "stepInfoListenerVOList": [
+            {
+              "applicationId": "8001",
+              "type": "backProcessListener",
+              "startNodeId": "8101",
+              "endNodeId": "8102",
+              "skipNodeId": "8101"
+            }
+          ]
+        }
+      },
+      "response": {
+        "code": 200,
+        "msg": "ok",
+        "data": null
+      }
+    }
+  ],
+  "rsq.workflow-arrangement-listeners": [
+    {
+      "origin": "server-listener-contract",
+      "input": {
+        "query": {
+          "applicationId": "8001"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "/task/workflow/step/info/listener/list?applicationId=8001"
+      },
+      "response": {
+        "code": 200,
+        "data": [
+          {
+            "applicationId": "8001",
+            "startNodeId": "8101",
+            "endNodeId": "8102",
+            "type": "backProcessListener",
+            "skipNodeId": "8101"
+          }
+        ]
+      }
+    }
   ]
 }

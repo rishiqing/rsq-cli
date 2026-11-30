@@ -515,7 +515,7 @@
       "flows": [
         {
           "id": "configuration",
-          "name": "流程配置：表单和常用字段、执行人、两步编排、部署",
+          "name": "流程配置：表单、步骤、从零创建条件网关和连线动作、部署及实例路由核对",
           "commands": [
             "workflow configuration inspect",
             "workflow form define",
@@ -524,12 +524,17 @@
             "workflow step configure",
             "workflow configuration graph inspect",
             "workflow configuration graph apply",
+            "workflow configuration gateway create",
+            "workflow configuration action context",
+            "project workflow configuration gateway create",
+            "project workflow configuration action context",
+            "project workflow configuration graph apply",
             "workflow configuration deploy"
           ],
           "status": "verified",
           "review": {
             "method": "current-main-path-commands-and-retained-real-http-report-review",
-            "evidenceScope": "representative-password-main-path;not-exhaustive-or-wecom"
+            "evidenceScope": "账号密码：独立流程和项目流程的金额边界、项目流程三项下拉选项的实际办理步骤、四类动作配置和读回、目标流程及数据表记录的实际变更。流程通知核对至主站接收服务；发送消息核对至本人收件箱写入。"
           },
           "schemas": [
             "rsq schema \"workflow configuration inspect\"",
@@ -539,6 +544,11 @@
             "rsq schema \"workflow step configure\"",
             "rsq schema \"workflow configuration graph inspect\"",
             "rsq schema \"workflow configuration graph apply\"",
+            "rsq schema \"workflow configuration gateway create\"",
+            "rsq schema \"workflow configuration action context\"",
+            "rsq schema \"project workflow configuration gateway create\"",
+            "rsq schema \"project workflow configuration action context\"",
+            "rsq schema \"project workflow configuration graph apply\"",
             "rsq schema \"workflow configuration deploy\""
           ]
         },
@@ -590,12 +600,13 @@
         },
         {
           "id": "project-discovery",
-          "name": "项目内流程：按实际项目模块权限发现应用、筛选实例及子步骤",
+          "name": "项目内流程：按项目模块权限发现应用、筛选实例，从父步骤发起子流程并读回关联",
           "status": "verified",
           "commands": [
             "project workflow instances context",
             "project workflow instances list",
-            "project workflow instance children list"
+            "project workflow instance children list",
+            "project workflow instance child start"
           ],
           "review": {
             "method": "real-http-main-path-and-final-affected-readback",
@@ -604,7 +615,8 @@
           "schemas": [
             "rsq schema \"project workflow instances context\"",
             "rsq schema \"project workflow instances list\"",
-            "rsq schema \"project workflow instance children list\""
+            "rsq schema \"project workflow instance children list\"",
+            "rsq schema \"project workflow instance child start\""
           ]
         }
       ],
@@ -721,13 +733,16 @@
         },
         {
           "id": "collaboration",
-          "name": "数据表记录协作：评论发布、分页、本人删除及非空 revision 历史读回",
+          "name": "记录评论发布与删除、操作历史和进展发表、分页、读回与删除",
           "status": "verified",
           "commands": [
             "datasheet record comments list",
             "datasheet record comment add",
             "datasheet record comment remove",
-            "datasheet record activity list"
+            "datasheet record activity list",
+            "datasheet record progress list",
+            "datasheet record progress add",
+            "datasheet record progress remove"
           ],
           "review": {
             "method": "real-http-main-path-and-final-affected-readback",
@@ -737,7 +752,10 @@
             "rsq schema \"datasheet record comments list\"",
             "rsq schema \"datasheet record comment add\"",
             "rsq schema \"datasheet record comment remove\"",
-            "rsq schema \"datasheet record activity list\""
+            "rsq schema \"datasheet record activity list\"",
+            "rsq schema \"datasheet record progress list\"",
+            "rsq schema \"datasheet record progress add\"",
+            "rsq schema \"datasheet record progress remove\""
           ]
         }
       ],

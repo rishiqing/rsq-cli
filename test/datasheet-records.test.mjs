@@ -213,3 +213,106 @@ test('a failed native read is not retried and reports only known resources and e
   await assert.rejects(run('describe', target, unknownPack), error => error.details?.failedStep === 'context' && error.details.writeOutcome === 'dataPack-may-have-initialized-permission-or-computed-values')
   assert.equal(unknownPack.calls.filter(call => call.path.endsWith('/dataPack')).length, 1)
 })
+
+const progressTarget = { ...target, recordId: 'recA' }
+const webEntry = (id, text, author = 82) => ({
+  headwayId: id, userId: author, createdAt: 1700000000000, updatedAt: 1700000000000,
+  delta: JSON.stringify({ ops: [{ insert: text + '\n' }] }),
+})
+function progressServer(options = {}) {
+  const f = fixture(options), native = f.transport
+  const entries = [{ entry: webEntry('hdyEarlier', '已有进展'), revision: 10 }, { entry: webEntry('hdyOldest', '更早的进展'), revision: 9 }]
+  const commits = [], queries = []
+  f.transport = async (url, init) => {
+    if (url.pathname.endsWith('/activity')) {
+      assert.equal(init.method, 'GET')
+      assert.equal(url.pathname, '/task/mt/resource/dstOwned/records/recA/activity')
+      const q = Object.fromEntries(url.searchParams); queries.push(q)
+      const page = q.type === '3' ? entries.filter(e => q.maxRevision === undefined || e.revision < Number(q.maxRevision)).slice(0, Number(q.pageSize)) : []
+      return envelope({ changesets: page.map(({ entry, revision }) => ({ revision, operations: [
+        { cmd: 'InsertHeadway', actions: ['recordMap','recA','__headway_list__',0,{ i: entry }] },
+        { cmd: 'SetRecords', actions: ['recordMap','recA','data','fldSecret',{ i: 'private column value' }] },
+        { cmd: 'InsertHeadway', actions: ['recordMap','recB','__headway_list__',0,{ i: webEntry('otherRecord','private row value') }] },
+      ] })), users: [{ id: 82 }] })
+    }
+    if (url.pathname.endsWith('/apply/changesets')) {
+      assert.equal(init.method, 'POST')
+      const body = JSON.parse(init.body), change = body.changesets[0]
+      assert.equal(body.roomId, 'dstOwned'); assert.equal(body.changesets.length, 1)
+      assert.equal(change.resourceId, body.roomId); assert.equal(change.baseRevision, f.data.datasheet.revision)
+      assert.equal(change.resourceType, 0); assert.equal(change.operations.length, 1)
+      commits.push(change)
+      if (options.progressTimeout) throw Error('connection lost after sending')
+      const { cmd, actions } = change.operations[0], add = cmd === 'InsertHeadway'
+      assert.equal(cmd, add ? 'InsertHeadway' : 'DeleteHeadway')
+      assert.deepEqual(actions.slice(0, 2), ['recordMap', 'recA'])
+      assert.deepEqual(actions[2].slice(0, 2), ['__headway_list__', 0])
+      assert.deepEqual(actions[3], ['headwayCount', { ena: add ? 1 : -1 }])
+      const revision = ++f.data.datasheet.revision, entry = actions[2][2][add ? 'i' : 'r']
+      if (!options.ignoreWrite) {
+        if (add) entries.unshift({ entry, revision })
+        else {
+          const i = entries.findIndex(e => e.entry.headwayId === entry.headwayId)
+          assert.ok(i >= 0); assert.deepEqual(entry, { ...entries[i].entry, revision: entries[i].revision })
+          entries.splice(i, 1)
+        }
+      }
+      return envelope([{ ...change, revision }])
+    }
+    return native(url, init)
+  }
+  return Object.assign(f,{ entries, commits, queries })
+}
+
+test('record progress uses web type 3 and row-scoped projection, while 0 and default 1 retain their wire meanings', async () => {
+  const f = progressServer()
+  const page = (await run('activity list', { ...progressTarget, type: 3, limit: 1 }, f)).result
+  assert.equal(page.items[0].id, 'hdyEarlier'); assert.equal(page.items[0].userId, '82')
+  assert.deepEqual(page.items[0].content.ops, [{ insert: '已有进展\n' }]); assert.doesNotMatch(JSON.stringify(page), /private|otherRecord/)
+  const next = (await run('progress list', { ...progressTarget, cursor: page.nextCursor, limit: 1 }, f)).result
+  assert.equal(next.items[0].id, 'hdyOldest'); assert.deepEqual(f.queries[1], { type:'3', pageSize:'1', maxRevision:'10' })
+  await assert.rejects(run('activity list', { ...progressTarget, type: 1, cursor: page.nextCursor }, f), code('INVALID_INPUT'))
+  await run('activity list', progressTarget, f); await run('activity list', { ...progressTarget, type: 0 }, f)
+  assert.deepEqual(f.queries.map(q => q.type), ['3','3','1','0'])
+  Object.assign(f.data.datasheetPermission, { fieldEditMode:'custom', fieldPermissions:{ newAddFiled: { canView:true }, fields: [{ fieldId:'fldSecret', canView:false, canEdit:false, canAdd:false }] } })
+  await assert.rejects(run('activity list', progressTarget, f), code('FORBIDDEN'))
+  const limited = (await run('progress list', progressTarget, f)).result
+  assert.equal(limited.items.length, 2); assert.doesNotMatch(JSON.stringify(limited), /private|otherRecord/)
+})
+
+test('record editors write web progress and verify rich text and removal through the activity endpoint', async () => {
+  const f = progressServer(), content = { ops:[{ insert:'更新', attributes:{ bold:true } },{ insert:'\n' }] }
+  f.data.datasheetPermission.fieldEditMode = 'readOnly'
+  const published = (await run('progress add', { ...progressTarget, content, expectedRevision:11 }, f)).result
+  assert.equal(published.verified, true); assert.match(published.progress.id, /^hdy[A-Za-z0-9]{10}$/)
+  assert.equal(published.progress.userId, '81'); assert.deepEqual(published.progress.content, content)
+  const removed = (await run('progress remove', { ...progressTarget, progressId:'hdyEarlier' }, f)).result
+  assert.equal(removed.verified, true); assert.equal(removed.removedProgressId, 'hdyEarlier')
+  assert.deepEqual((await run('progress list', progressTarget, f)).result.items.map(e => e.id), [published.progress.id,'hdyOldest'])
+  assert.equal(f.commits.length, 2)
+})
+
+test('progress rejects missing permission, stale revision, invalid content and missing confirmation before a write', async () => {
+  const f = progressServer()
+  await assert.rejects(run('progress add', { ...progressTarget, text:'later',expectedRevision:1 }, f), code('CONTEXT_CONFLICT'))
+  await assert.rejects(run('progress add', { ...progressTarget, text:'one', content:{ ops:[{insert:'two'}] } }, f), code('INVALID_INPUT'))
+  await assert.rejects(run('progress remove', { ...progressTarget, progressId:'hdyEarlier' }, f, {approved:false}), code('CONFIRMATION_REQUIRED'))
+  await assert.rejects(run('progress remove', { ...progressTarget, progressId:'wrong' }, f), code('RESOURCE_NOT_FOUND'))
+  const role = f.data.datasheetPermission
+  Object.assign(role, { editRecordScope:'partial',matchRecordMap:Object.fromEntries(['recA','recB','recC'].map(id=>[id,{canView:true,canEdit:false}])) })
+  await assert.rejects(run('progress add', { ...progressTarget, text:'x' }, f), code('FORBIDDEN'))
+  await assert.rejects(run('progress remove', { ...progressTarget, progressId:'hdyEarlier' }, f), code('FORBIDDEN'))
+  assert.equal(f.commits.length, 0)
+})
+
+test('progress requires independent content or absence after receipt and never replays a lost write', async () => {
+  const ignored = progressServer({ ignoreWrite:true })
+  for (const [name,payload] of [['add',{text:'没有存储'}], ['remove',{progressId:'hdyEarlier'}]]) {
+    await assert.rejects(run('progress '+name, { ...progressTarget,...payload }, ignored), error =>
+      error.code === 'BUSINESS_ASSERTION_FAILED' && error.details.writeReplay === false && Boolean(error.details.resources.progressId))
+  }
+  const lost = progressServer({ progressTimeout:true })
+  await assert.rejects(run('progress add', { ...progressTarget, text:'状态未知' }, lost), error =>
+    error.code === 'NETWORK_ERROR' && error.details.writeOutcome === 'unknown' && error.details.writeReplay === false)
+  assert.equal(lost.commits.length, 1)
+})

@@ -89385,7 +89385,9 @@
         "datasheet view create",
         "datasheet view update",
         "datasheet view copy",
-        "datasheet view delete"
+        "datasheet view delete",
+        "datasheet record progress add",
+        "datasheet record progress remove"
       ],
       "fields": [
         {
@@ -351228,7 +351230,10 @@
         "datasheet record comments list",
         "datasheet record comment add",
         "datasheet record comment remove",
-        "datasheet record activity list"
+        "datasheet record activity list",
+        "datasheet record progress list",
+        "datasheet record progress add",
+        "datasheet record progress remove"
       ],
       "semanticReason": "人工交叉核对当前调用方与固定版本服务端。请求与独立读回在业务命令中执行，契约核对和真实验收分别记录；不把 ARMS URL 出现或 DTO 样例当作业务成功。",
       "fields": [
@@ -602641,6 +602646,14 @@
             "type": "string"
           }
         }
+      ],
+      "requiresBusinessContext": [
+        "workflow configuration graph inspect",
+        "project workflow configuration graph inspect",
+        "workflow configuration gateway create",
+        "project workflow configuration gateway create",
+        "workflow configuration action context",
+        "project workflow configuration action context"
       ]
     },
     {
@@ -602808,6 +602821,627 @@
             "description": "当前图形的条件ID；null兼容旧请求，空列表表示删除全部条件。"
           }
         }
+      ],
+      "requiresBusinessContext": [
+        "workflow configuration graph apply",
+        "project workflow configuration graph apply"
+      ]
+    },
+    {
+      "id": "rsq.workflow-arrangement-save-actions",
+      "route": "/task/workflow/step/info/adjust/save/with-actions",
+      "method": "POST",
+      "service": "account",
+      "auth": "token",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "effect": "write",
+      "idempotency": "unknown",
+      "response": "business",
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "msg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data": {
+            "anyOf": [
+              {
+                "description": "服务端声明为任意 JSON 值"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ext": {
+            "anyOf": [
+              {
+                "description": "服务端声明为任意 JSON 值"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code"
+        ]
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "properties": {
+              "applicationId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "流程id"
+              },
+              "content": {
+                "type": "string",
+                "description": "步骤排序内容"
+              },
+              "conditionIds": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "pattern": "^-?[0-9]+$",
+                  "description": "64 位整数可用十进制字符串，避免精度丢失"
+                },
+                "description": "当前图形的条件ID；null兼容旧请求，空列表表示删除全部条件。"
+              },
+              "stepInfoListenerVOList": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Type_4d5344eae5a8"
+                },
+                "description": "监听器数组"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "applicationId",
+              "content",
+              "conditionIds",
+              "stepInfoListenerVOList"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "Type_4d5344eae5a8": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "主键id"
+              },
+              "type": {
+                "type": "string",
+                "description": "监听器的类型"
+              },
+              "dateCreated": {
+                "type": "string",
+                "description": "创建时间"
+              },
+              "lastUpdated": {
+                "type": "string",
+                "description": "修改时间"
+              },
+              "startNodeId": {
+                "type": "string",
+                "description": "开始步骤id"
+              },
+              "endNodeId": {
+                "type": "string",
+                "description": "结束步骤id"
+              },
+              "applicationId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "流程应用id"
+              },
+              "teamId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "企业id"
+              },
+              "listenerNode": {
+                "type": "string",
+                "description": "监听节点 连线、步骤节点、开始、结束节点"
+              },
+              "listenerSequenceId": {
+                "type": "string",
+                "description": "监听连线id"
+              },
+              "skipNodeId": {
+                "type": "string",
+                "description": "跳转节点id"
+              },
+              "noticeContent": {
+                "type": "string",
+                "description": "通知文案"
+              },
+              "userIds": {
+                "type": "string",
+                "description": "通知节点用户ids"
+              },
+              "roleIds": {
+                "type": "string",
+                "description": "通知节点使用角色ids"
+              },
+              "datasheetEditParam": {
+                "$ref": "#/$defs/Type_3c5028dca796",
+                "description": "数据变更节点参数"
+              },
+              "processInfoStartParam": {
+                "$ref": "#/$defs/Type_16036662d69f",
+                "description": "发起流程节点参数"
+              },
+              "sendMessageParam": {
+                "$ref": "#/$defs/Type_4a57611fec67",
+                "description": "发送消息节点参数"
+              },
+              "noticeTitle": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "startNodeId",
+              "endNodeId",
+              "applicationId"
+            ]
+          },
+          "Type_3c5028dca796": {
+            "type": "object",
+            "properties": {
+              "fieldId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "字段id"
+              },
+              "stepId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "数据变更节点的步骤id"
+              },
+              "filter": {
+                "$ref": "#/$defs/Type_aa9fc15c694e",
+                "description": "数据变更节点的筛选条件"
+              }
+            },
+            "additionalProperties": false
+          },
+          "Type_aa9fc15c694e": {
+            "type": "object",
+            "properties": {
+              "conjunction": {
+                "type": "string"
+              },
+              "conditions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Type_1fb7543a940e"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "Type_1fb7543a940e": {
+            "type": "object",
+            "properties": {
+              "fieldId": {
+                "type": "string"
+              },
+              "fieldType": {
+                "type": "integer",
+                "description": "流程：{"
+              },
+              "operator": {
+                "type": "string"
+              },
+              "useFieldValue": {
+                "type": "boolean",
+                "description": "是否使用字段作为筛选值"
+              },
+              "fieldValueId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "当useFieldValue为true, 传对应的字段的id"
+              },
+              "value": {
+                "description": "手动填写的筛选值"
+              },
+              "isValue4SelectorName": {
+                "type": "boolean",
+                "description": "选项类型的是否是用中文名称比较"
+              },
+              "processInfoValue": {
+                "type": "string",
+                "description": "获取流程信息的key"
+              }
+            },
+            "additionalProperties": false
+          },
+          "Type_16036662d69f": {
+            "type": "object",
+            "properties": {
+              "flowApplicationId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "发起流程节点流程应用id"
+              },
+              "processInfoName": {
+                "type": "string",
+                "description": "发起流程节点的流程名称"
+              },
+              "userIds": {
+                "type": "string",
+                "description": "逗号分隔的发起人id"
+              },
+              "processInfoCreatorRoles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Type_07356c8c25f3"
+                },
+                "description": "发起流程节点的发起人角色"
+              }
+            },
+            "additionalProperties": false
+          },
+          "Type_07356c8c25f3": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "Type_4a57611fec67": {
+            "type": "object",
+            "properties": {
+              "senderType": {
+                "type": "string",
+                "description": "发送人"
+              },
+              "senderUserId": {
+                "anyOf": [
+                  {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "pattern": "^-?[0-9]+$",
+                    "description": "如果senderType是user，这里保存当前用户id"
+                  },
+                  {
+                    "const": ""
+                  }
+                ],
+                "description": "个人发送为当前用户 ID，机器人发送沿用网页空串。"
+              },
+              "receiverUserIds": {
+                "type": "string",
+                "description": "接收人的用户ids"
+              },
+              "receiverRoleList": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Type_ec67028c70ec"
+                },
+                "description": "接收人的角色"
+              },
+              "receiverWebhookAddress": {
+                "type": "string",
+                "description": "接收人的webhook地址"
+              },
+              "receiverWebhookSecret": {
+                "type": "string",
+                "description": "接收人的webhook秘钥"
+              },
+              "noticeTitle": {
+                "type": "string",
+                "description": "通知标题"
+              },
+              "noticeContent": {
+                "type": "string",
+                "description": "通知内容"
+              },
+              "jumpTarget": {
+                "type": "string",
+                "description": "跳转地址，这里只有process（流程详情弹窗）、workflow（流程应用）"
+              }
+            },
+            "additionalProperties": false
+          },
+          "Type_ec67028c70ec": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "higherId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "64 位整数可用十进制字符串，避免精度丢失"
+              },
+              "higherList": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Type_392a117570ec"
+                }
+              },
+              "stepInfoId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "成员字段所属的步骤id"
+              }
+            },
+            "additionalProperties": false
+          },
+          "Type_392a117570ec": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "64 位整数可用十进制字符串，避免精度丢失"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "review": "reviewed",
+      "command": "workflow step arrangement-actions save",
+      "description": "按业务上下文联合保存标准流程图、条件和动作",
+      "encoding": "json",
+      "queryArray": "repeat",
+      "examples": [
+        "rsq schema \"workflow configuration graph apply\"",
+        "rsq schema \"project workflow configuration graph apply\""
+      ],
+      "fields": [
+        {
+          "option": "application-id",
+          "in": "body",
+          "name": "applicationId",
+          "schema": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "pattern": "^-?[0-9]+$",
+            "description": "流程id"
+          }
+        },
+        {
+          "option": "content",
+          "in": "body",
+          "name": "content",
+          "schema": {
+            "type": "string",
+            "description": "步骤排序内容"
+          }
+        },
+        {
+          "option": "condition-ids",
+          "in": "body",
+          "name": "conditionIds",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "string"
+              ],
+              "pattern": "^-?[0-9]+$",
+              "description": "64 位整数可用十进制字符串，避免精度丢失"
+            },
+            "description": "当前图形的条件ID；null兼容旧请求，空列表表示删除全部条件。"
+          }
+        },
+        {
+          "option": "step-info-listener-v-o-list",
+          "in": "body",
+          "name": "stepInfoListenerVOList",
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Type_4d5344eae5a8"
+            },
+            "description": "监听器数组"
+          }
+        }
+      ],
+      "requiresBusinessContext": [
+        "workflow configuration graph apply",
+        "project workflow configuration graph apply",
+        "workflow configuration gateway create",
+        "project workflow configuration gateway create"
+      ]
+    },
+    {
+      "id": "rsq.workflow-arrangement-listeners",
+      "route": "/task/workflow/step/info/listener/list",
+      "method": "GET",
+      "service": "account",
+      "auth": "token",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "effect": "read",
+      "idempotency": "idempotent",
+      "response": "business",
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "msg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ],
+        "additionalProperties": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "object",
+            "properties": {
+              "applicationId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^-?[0-9]+$",
+                "description": "64 位整数可用十进制字符串，避免精度丢失"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "applicationId"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ]
+      },
+      "review": "reviewed",
+      "command": "workflow step arrangement-listeners list",
+      "description": "按已核对的流程应用读取监听器绑定",
+      "encoding": "json",
+      "queryArray": "repeat",
+      "examples": [
+        "rsq schema \"workflow configuration graph apply\"",
+        "rsq schema \"project workflow configuration graph apply\""
+      ],
+      "fields": [
+        {
+          "option": "application-id",
+          "in": "query",
+          "name": "applicationId",
+          "schema": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "pattern": "^-?[0-9]+$",
+            "description": "64 位整数可用十进制字符串，避免精度丢失"
+          }
+        }
+      ],
+      "requiresBusinessContext": [
+        "workflow configuration graph apply",
+        "project workflow configuration graph apply",
+        "workflow configuration gateway create",
+        "project workflow configuration gateway create"
       ]
     },
     {

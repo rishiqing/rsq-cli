@@ -493,9 +493,9 @@
       }
     ],
     "operationAudit": {
-      "reviewedContracts": 1360,
-      "executable": 740,
-      "requiresBusinessContext": 620,
+      "reviewedContracts": 1362,
+      "executable": 738,
+      "requiresBusinessContext": 624,
       "verified": 0,
       "pending": 33,
       "stale": 1319,
@@ -22207,7 +22207,10 @@
             "closure.arms.datasheet.record.comments.list",
             "closure.arms.datasheet.record.comment.add",
             "closure.arms.datasheet.record.comment.remove",
-            "closure.arms.datasheet.record.activity.list"
+            "closure.arms.datasheet.record.activity.list",
+            "closure.arms.datasheet.record.progress.list",
+            "closure.arms.datasheet.record.progress.add",
+            "closure.arms.datasheet.record.progress.remove"
           ],
           "contract": "pending",
           "validation": {
@@ -39004,7 +39007,7 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow step info-adjust-init get"
+                "workflow configuration graph inspect"
               ],
               "method": "GET",
               "route": "/task/workflow/step/info/adjust/init",
@@ -39048,7 +39051,7 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow step info-adjust-save create"
+                "workflow configuration graph apply"
               ],
               "method": "POST",
               "route": "/task/workflow/step/info/adjust/save",
@@ -39085,6 +39088,30 @@
                   "缺少本轮复核：idempotency"
                 ]
               }
+            },
+            {
+              "operationId": "rsq.workflow-arrangement-listeners",
+              "context": "workflow-template/configuration",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/workflow/step/info/listener/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration graph apply"
+              ]
+            },
+            {
+              "operationId": "rsq.workflow-arrangement-save-actions",
+              "context": "workflow-template/configuration",
+              "role": "write",
+              "method": "POST",
+              "route": "/task/workflow/step/info/adjust/save/with-actions",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration graph apply"
+              ]
             }
           ],
           "note": "需逐项确认字段、步骤、审批人、角色与关联配置；原有流程分组 CRUD 验收不覆盖此场景。",
@@ -80812,7 +80839,10 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "project workflow modules list"
+                "project workflow modules list",
+                "project workflow instance child start",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -80824,7 +80854,10 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "project module list"
+                "project module list",
+                "project workflow instance child start",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -80836,7 +80869,10 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "workflow application get"
+                "workflow application get",
+                "project workflow instance child start",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -80848,7 +80884,9 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "workflow form list"
+                "workflow form list",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -80860,7 +80898,9 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "workflow form get"
+                "workflow form get",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -80872,7 +80912,9 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "workflow step info-recursive-tree list"
+                "workflow step info-recursive-tree list",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -80980,7 +81022,9 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "workflow step info-adjust-init get"
+                "project workflow configuration graph inspect",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -80992,7 +81036,7 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "workflow step info-adjust-save create"
+                "project workflow configuration graph apply"
               ]
             },
             {
@@ -81004,7 +81048,8 @@
               "effect": "destructive",
               "status": "available",
               "executableCommands": [
-                "workflow process start"
+                "workflow process start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -81016,7 +81061,8 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "workflow process get"
+                "workflow process get",
+                "project workflow instance child start"
               ]
             },
             {
@@ -81028,7 +81074,8 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "workflow process info-step get"
+                "workflow process info-step get",
+                "project workflow instance child start"
               ]
             },
             {
@@ -81040,7 +81087,8 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "workflow process info-step-list-audits-and-forms get"
+                "workflow process info-step-list-audits-and-forms get",
+                "project workflow instance child start"
               ]
             },
             {
@@ -81052,7 +81100,8 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "workflow process info-step-operate-status get"
+                "workflow process info-step-operate-status get",
+                "project workflow instance child start"
               ]
             },
             {
@@ -81178,7 +81227,10 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "identity inspect"
+                "identity inspect",
+                "project workflow instance child start",
+                "project workflow configuration gateway create",
+                "project workflow configuration action context"
               ]
             },
             {
@@ -81191,7 +81243,8 @@
               "status": "available",
               "executableCommands": [
                 "workflow instances list",
-                "project workflow instances list"
+                "project workflow instances list",
+                "project workflow instance child start"
               ]
             },
             {
@@ -81205,7 +81258,286 @@
               "executableCommands": [
                 "workflow instance children list",
                 "workflow instance child start",
-                "project workflow instance children list"
+                "project workflow instance children list",
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.129150909f0b",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/ordercenter/v2/member/state/independent",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.bdc8fe16f33e",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/ordercenter/v2/function/available",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.86858b69446b",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/authority/v3/authorities/company/current",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.todo-workflow-visibility",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/process/info/listByIdsForDataModule",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.471c5e192b8d",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.0d1c8ae271b0",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/childProcess/step/config",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.91474354ee33",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/appListForSelector",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.d286abebba83",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v3/kanbanGroup/list",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.31761be913c4",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v3/kanbanGroup/kanbanList",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.566affb5bf6e",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/process/identities",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow instance child start"
+              ]
+            },
+            {
+              "operationId": "rsq.workflow-arrangement-listeners",
+              "context": "按实际流程所属入口使用",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/workflow/step/info/listener/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration graph apply",
+                "project workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.workflow-arrangement-save-actions",
+              "context": "按实际流程所属入口使用",
+              "role": "write",
+              "method": "POST",
+              "route": "/task/workflow/step/info/adjust/save/with-actions",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration graph apply",
+                "project workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.d407f99306b2",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "POST",
+              "route": "/task/workflow/step/branch/default",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.2546d17713a4",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "PUT",
+              "route": "/task/workflow/step/branch/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.c2a42640d27d",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "PUT",
+              "route": "/task/workflow/step/branch/item",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.2cf1bc9a55a4",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/selector/identities",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.1ec46dedf3a3",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/common/role/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.56ba4b2519d5",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/field/datasheetLinkList",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.8bc0510d9830",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v1/department/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.44015605b3da",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v1/workflow/list",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.87743b1e7fd8",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v1/kanbanCrud",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.014cd5121104",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/mt/datasheet/{datasheetId}/dataPack",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.8dc6d48d63a9",
+              "context": "project/workflow",
+              "role": "business",
+              "method": "POST",
+              "route": "/task/workflow/step/branch",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "project workflow configuration gateway create"
               ]
             }
           ],
@@ -81233,7 +81565,10 @@
             "closure.project.workflow.instance.reopen",
             "closure.project.workflow.instance.transfer",
             "closure.project.workflow.modules.list",
-            "closure.project.workflow.form.records.list"
+            "closure.project.workflow.form.records.list",
+            "closure.arms.project.workflow.instance.child.start",
+            "closure.arms.project.workflow.configuration.gateway.create",
+            "closure.arms.project.workflow.configuration.action.context"
           ],
           "status": "partial",
           "contract": "reviewed",
@@ -97855,7 +98190,9 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow application get"
+                "workflow application get",
+                "workflow configuration gateway create",
+                "workflow configuration action context"
               ],
               "method": "GET",
               "route": "/task/workflow/application",
@@ -97899,7 +98236,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow form list"
+                "workflow form list",
+                "workflow configuration gateway create",
+                "workflow configuration action context"
               ],
               "method": "GET",
               "route": "/task/workflow/form/list",
@@ -97943,7 +98282,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow form get"
+                "workflow form get",
+                "workflow configuration gateway create",
+                "workflow configuration action context"
               ],
               "method": "GET",
               "route": "/task/workflow/form",
@@ -97987,7 +98328,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow step info-recursive-tree list"
+                "workflow step info-recursive-tree list",
+                "workflow configuration gateway create",
+                "workflow configuration action context"
               ],
               "method": "GET",
               "route": "/task/workflow/step/info/recursive/tree/list",
@@ -98207,7 +98550,9 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow step info-adjust-init get"
+                "workflow configuration graph inspect",
+                "workflow configuration gateway create",
+                "workflow configuration action context"
               ],
               "method": "GET",
               "route": "/task/workflow/step/info/adjust/init",
@@ -98251,7 +98596,7 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow step info-adjust-save create"
+                "workflow configuration graph apply"
               ],
               "method": "POST",
               "route": "/task/workflow/step/info/adjust/save",
@@ -98288,6 +98633,189 @@
                   "缺少本轮复核：idempotency"
                 ]
               }
+            },
+            {
+              "operationId": "rsq.workflow-arrangement-listeners",
+              "context": "workflow/definition",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/workflow/step/info/listener/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration graph apply",
+                "workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.workflow-arrangement-save-actions",
+              "context": "workflow/definition",
+              "role": "write",
+              "method": "POST",
+              "route": "/task/workflow/step/info/adjust/save/with-actions",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration graph apply",
+                "workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.d04c7521598b",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/login/authAjax",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration gateway create",
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.d407f99306b2",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "POST",
+              "route": "/task/workflow/step/branch/default",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.2546d17713a4",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "PUT",
+              "route": "/task/workflow/step/branch/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.c2a42640d27d",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "PUT",
+              "route": "/task/workflow/step/branch/item",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration gateway create"
+              ]
+            },
+            {
+              "operationId": "rsq.2cf1bc9a55a4",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/selector/identities",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.1ec46dedf3a3",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/common/role/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.56ba4b2519d5",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/field/datasheetLinkList",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.8bc0510d9830",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v1/department/list",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.44015605b3da",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v1/workflow/list",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.87743b1e7fd8",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v1/kanbanCrud",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.0049502086e1",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/v1/kanbanChildCrud/list",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.014cd5121104",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/mt/datasheet/{datasheetId}/dataPack",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration action context"
+              ]
+            },
+            {
+              "operationId": "rsq.8dc6d48d63a9",
+              "context": "workflow/definition",
+              "role": "business",
+              "method": "POST",
+              "route": "/task/workflow/step/branch",
+              "effect": "write",
+              "status": "available",
+              "executableCommands": [
+                "workflow configuration gateway create"
+              ]
             }
           ],
           "prerequisites": [
@@ -98380,7 +98908,9 @@
             "closure.workflow.step.remove",
             "closure.workflow.configuration.deploy",
             "closure.workflow.configuration.graph.inspect",
-            "closure.workflow.configuration.graph.apply"
+            "closure.workflow.configuration.graph.apply",
+            "closure.arms.workflow.configuration.gateway.create",
+            "closure.arms.workflow.configuration.action.context"
           ],
           "contract": "pending",
           "validation": {
@@ -98411,7 +98941,9 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow application get"
+                "workflow application get",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/workflow/application",
@@ -98499,7 +99031,9 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow process start"
+                "workflow process start",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "POST",
               "route": "/task/workflow/process/info/start",
@@ -98543,7 +99077,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow process get"
+                "workflow process get",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/workflow/process/info/details",
@@ -98571,7 +99107,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow process info-step get"
+                "workflow process info-step get",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/workflow/process/info/step",
@@ -98599,7 +99137,9 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow process info-step-list-audits-and-forms get"
+                "workflow process info-step-list-audits-and-forms get",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/workflow/process/info/step/list/auditsAndForms",
@@ -98643,7 +99183,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow process info-step-operate-status get"
+                "workflow process info-step-operate-status get",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/workflow/process/info/step/operate/status",
@@ -98927,7 +99469,9 @@
               "role": "discover",
               "catalogMatches": 1,
               "executableCommands": [
-                "identity inspect"
+                "identity inspect",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/login/authAjax",
@@ -105028,7 +105572,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "usage transport op-bcae04df8eb2"
+                "usage transport op-bcae04df8eb2",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "POST",
               "route": "/task/workflow/process/info/sheet/list",
@@ -105067,7 +105613,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "usage transport op-f09c1e49875f"
+                "usage transport op-f09c1e49875f",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/workflow/childProcess/processInfo/list",
@@ -105106,7 +105654,9 @@
               "role": "read",
               "catalogMatches": 1,
               "executableCommands": [
-                "workflow child-process step-config get"
+                "workflow child-process step-config get",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/workflow/childProcess/step/config",
@@ -105145,7 +105695,9 @@
               "role": "write",
               "catalogMatches": 1,
               "executableCommands": [
-                "project module list"
+                "project module list",
+                "workflow instance child start",
+                "project workflow instance child start"
               ],
               "method": "GET",
               "route": "/task/v1/kanbanChildCrud/list",
@@ -105192,7 +105744,9 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "project workflow modules list"
+                "project workflow modules list",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105204,7 +105758,9 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "todo workflow inspect"
+                "todo workflow inspect",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105216,7 +105772,9 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "todo workflow inspect"
+                "todo workflow inspect",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105228,7 +105786,9 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "todo workflow inspect"
+                "todo workflow inspect",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105240,7 +105800,9 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "todo workflow inspect"
+                "todo workflow inspect",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105252,7 +105814,9 @@
               "effect": "read",
               "status": "available",
               "executableCommands": [
-                "todo workflow inspect"
+                "todo workflow inspect",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105264,7 +105828,9 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "workflow find"
+                "workflow find",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105276,7 +105842,9 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "workflow find"
+                "workflow find",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105288,7 +105856,9 @@
               "effect": "write",
               "status": "available",
               "executableCommands": [
-                "workflow find"
+                "workflow find",
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             },
             {
@@ -105337,6 +105907,19 @@
               "status": "available",
               "executableCommands": [
                 "workflow export"
+              ]
+            },
+            {
+              "operationId": "rsq.566affb5bf6e",
+              "context": "按父实例与目标应用实际归属发起子流程",
+              "role": "business",
+              "method": "GET",
+              "route": "/task/workflow/application/process/identities",
+              "effect": "read",
+              "status": "available",
+              "executableCommands": [
+                "workflow instance child start",
+                "project workflow instance child start"
               ]
             }
           ],
@@ -106136,7 +106719,8 @@
             "closure.arms.project.workflow.instance.children.list",
             "closure.arms.todo.workflow.inspect",
             "closure.workflow.find",
-            "closure.workflow.export"
+            "closure.workflow.export",
+            "closure.arms.project.workflow.instance.child.start"
           ],
           "contract": "pending",
           "validation": {

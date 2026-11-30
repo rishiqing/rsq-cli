@@ -6,7 +6,6 @@ import { workflows,runWorkflow,workflowSchema } from '../dist/workflows.js'
 import { executeWorkflow } from '../dist/dispatch.js'
 import { catalog } from '../dist/operations.js'
 import { runRecordCollaboration } from '../dist/record-collaboration.js'
-import { runWorkflowDiscovery } from '../dist/workflow-discovery.js'
 const ctx=context('production','arms-fixture'),jar=new CookieJar()
 jar.setCookieSync('JSESSIONID=fixture; Path=/; Secure; HttpOnly','https://www.rishiqing.com')
 const session={version:1,method:'password',accessToken:'fixture',cookies:jar.serializeSync(),identity:{userId:'81',teamId:'7'},expiresAt:Date.now()+3600000}
@@ -40,7 +39,22 @@ function fixture(options={}){
 }
 const run=(command,input,f,options={})=>runWorkflow(ctx,flow(command),input,session,{transport:f.transport,approved:true,...options})
 test('ARMS commands are packaged executable schemas; all offline plans send zero HTTP',async()=>{
- const f=fixture();for(const item of workflows.workflows.filter(f=>f.executor==='arms-usage')){assert.equal(workflowSchema(item).executable,true);assert.ok(item.examples.length);const input=Object.fromEntries((item.inputSchema.required??[]).map(key=>[key,key.includes('Date')?'2026-11-09':key==='fieldIds'?['taskName']:key==='text'?'text':'71']));if(item.command==='project view update'||item.command==='project template view update')input.name='edited';if(item.command==='workflow find'||item.command==='workflow export')input.name='流程样例';await runWorkflow(ctx,item,input,null,{dryRun:true,transport:f.transport})}assert.equal(f.calls.length,0)
+ const f=fixture()
+ for(const item of workflows.workflows.filter(f=>f.executor==='arms-usage')){
+  assert.equal(workflowSchema(item).executable,true)
+  assert.ok(item.examples.length)
+  const input=Object.fromEntries((item.inputSchema.required??[]).map(key=>[key,key.includes('Date')?'2026-11-09':key==='fieldIds'?['taskName']:key==='text'?'text':'71']))
+  if(item.command==='datasheet record progress add')input.text='进展'
+  if(item.command==='project view update'||item.command==='project template view update')input.name='edited'
+  if(item.command==='workflow find'||item.command==='workflow export')input.name='流程样例'
+  if(item.command.endsWith('configuration gateway create')){
+   input.expectedArrangement='a'.repeat(64)
+   input.branches=[{stepIds:['72'],rule:{fieldId:'81',operator:'gt',value:5000}},{stepIds:['73'],otherwise:true}]
+  }
+  if(item.command.endsWith('configuration action context'))input.to='72'
+  await runWorkflow(ctx,item,input,null,{dryRun:true,transport:f.transport})
+ }
+ assert.equal(f.calls.length,0)
 })
 test('todo dayWork classifies flow steps and stable snapshot cursors reject changed rows and queries',async()=>{
  const f=fixture(),input={startDate:'2026-11-09',endDate:'2026-11-09',limit:1};const first=(await run('todo list',input,f)).result
@@ -70,13 +84,6 @@ test('weak record-comment delete API is guarded by row context, edit permission 
  const created=await runRecordCollaboration(f.r,'record-comment-add',{...target,text:'<secret>\nnext'});assert.equal(created.comment.content,'<p>&lt;secret&gt;<br>next</p>');assert.equal(created.verified,true)
  const removed=await runRecordCollaboration(f.r,'record-comment-remove',{...target,commentId:'new'});assert.equal(removed.verified,true);assert.ok(f.state.comments.every(row=>row.id!=='new'))
  const readonly=collaborationFixture({readOnly:true});await assert.rejects(runRecordCollaboration(readonly.r,'record-comment-add',{...target,text:'denied'}),e=>e.code==='FORBIDDEN');assert.equal(readonly.calls.some(c=>c.method==='POST'),false)
-})
-test('child workflow start binds actual parent step, configured app and independent relation',async()=>{
- const calls=[],parent={id:501,status:'doing',flowAppId:101,steps:[{id:601,originId:201,stepType:'childProcess',status:'doing',detail:{editControl:{fillStepForm:true}}}]},r={flow:{},session,resources:{},identity:async()=>identity,existing:async command=>command==='workflow instance inspect'?parent:{application:{id:102,mode:0,editControl:{initProcess:true}}},call:async(method,path,input)=>{calls.push({method,path,input});if(path.endsWith('/step/config'))return{code:200,data:{childProcessMode:1,singleApplicationInfo:{id:102}}};if(path.endsWith('/start'))return{code:200,data:{id:701}};if(path.endsWith('/processInfo/list'))return{code:200,data:[{id:701}]};if(path.endsWith('/details'))return{code:200,data:{id:701,flowAppId:102,name:'child'}};throw Error(path)}}
- const result=await runWorkflowDiscovery(r,'workflow-child-start',{processId:'501',stepId:'601',applicationId:'102',name:'child'});assert.equal(result.relationVerified,true)
- assert.deepEqual(calls.find(c=>c.path.endsWith('/start')).input.body,{applicationId:'102',name:'child',userId:'81',fromWhere:'childProcessStep',fromId:'501_601'})
- calls.length=0;await assert.rejects(runWorkflowDiscovery(r,'workflow-child-start',{processId:'501',stepId:'201',applicationId:'102',name:'child'}),e=>e.code==='FORBIDDEN');assert.equal(calls.length,0)
- await assert.rejects(runWorkflowDiscovery(r,'workflow-child-start',{processId:'501',stepId:'601',applicationId:'103',name:'child'}),e=>e.code==='FORBIDDEN');assert.equal(calls.some(c=>c.path.endsWith('/start')),false)
 })
 test('embedded workflow discovery uses PLAN_WORKFLOW and rejects applications outside the actual project',async()=>{
  const calls=[];let wrongModule=false

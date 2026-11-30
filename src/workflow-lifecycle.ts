@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { asObject, RsqError, type JsonObject } from './core.js'
 import { catalog } from './operations.js'
 import { requireSession, type Session } from './session.js'
-import { buildWorkflowGraph, parseWorkflowGraph } from './workflow-graph.js'
+import { diagramListenerBindings, listenerBindings, notificationDigest, parseWorkflowGraph, prepareArrangement, preserveNotificationContent } from './workflow-graph.js'
 import type { Workflow } from './workflows.js'
 
 // FieldEnum from the pinned workflow service. These are protocol types, not
@@ -123,7 +123,7 @@ function definition(value: JsonObject, fresh = false, depth = 0): JsonObject {
   })
   return result
 }
-const configuredSteps = (results: JsonObject) => {
+export const configuredSteps = (results: JsonObject) => {
   const output: JsonObject[] = [], seen = new Set<string>()
   const visit = (items: JsonObject[], depth: number) => {
     if (depth > 30 || output.length + items.length > 2000) throw new RsqError('CONTEXT_MISSING', '流程步骤树过深或过大。', 5)
@@ -297,14 +297,15 @@ export function prepareWorkflowLifecycle(kind: string, input: JsonObject, result
   }
   if (action === 'deploy') { configuredSteps(results); return { body: { applicationId: input.applicationId } } }
   if (action === 'graph-apply') {
-    const arrangement = get(results.arrangement), current = parseWorkflowGraph(arrangement.stepInfoAdjustXml)
-    if (input.expectedArrangement !== undefined && input.expectedArrangement !== current.version) throw new RsqError('CONTEXT_CONFLICT', '流程编排已变化，请重新读取并核对连线。', 5)
-    // Conditional combo/action-node protocols require their own context; never
-    // erase them simply because the basic graph has the same userTask nodes.
-    if (/branchTask_|BPMNCombo|listenerTask|actionNode/.test(String(arrangement.stepInfoAdjustXml))) throw new RsqError('DEPENDENCY_EXISTS', '当前编排含条件分组或动作节点；基础连线操作不能覆盖这些节点。', 2)
-    const built = buildWorkflowGraph(get(results.source), configuredSteps(results), array(input.links))
-    results.lifecycle = { graphEdges: built.edges }
-    return { body: { applicationId: input.applicationId, content: built.content } }
+    const prepared = prepareArrangement(input, get(results.arrangement), get(results.source), configuredSteps(results), session?.identity.userId, results.actionAttributes as JsonObject[] | undefined)
+    const previous = array(asObject(results.priorListeners).data), before = listenerBindings(previous)
+    if (canonical(before) !== canonical(diagramListenerBindings(get(results.arrangement).stepInfoAdjustXml, input.applicationId))) {
+      throw new RsqError('CONTEXT_CONFLICT', '已部署动作和当前流程图不一致，请重新检查编排，已停止保存。', 5)
+    }
+    const listeners = prepared.body.stepInfoListenerVOList
+    preserveNotificationContent(prepared.retainedListeners, previous)
+    results.lifecycle = { graphSignature: prepared.signature, listenerBindings: listenerBindings(listeners), notifications: notificationDigest(listeners) }
+    return { body: prepared.body }
   }
   if (action === 'start') {
     const application = get(results.source); permission(application, 'initProcess')
@@ -417,8 +418,11 @@ export function verifyWorkflowLifecycle(input: JsonObject, results: JsonObject, 
   }
   if (step === 'verifiedGraph') {
     const actual = parseWorkflowGraph(get(results[step]).stepInfoAdjustXml)
-    const edges = new Set(actual.edges.map(edge => edge.from + '>' + edge.to))
-    if (array(expected.graphEdges).some(edge => !edges.has(edge.from + '>' + edge.to))) fail('流程编排保存后独立读取的连线不一致。')
+    if (actual.signature !== expected.graphSignature) fail('编排读回的流程定义、连线、条件或动作配置与保存内容不一致。')
+  }
+  if (step === 'verifiedListeners') {
+    const rows = asObject(results[step]).data
+    if (!Array.isArray(rows) || canonical(listenerBindings(rows.map(asObject))) !== canonical(expected.listenerBindings) || notificationDigest(rows.map(asObject)) !== expected.notifications) fail('编排部署后的实际动作监听器与图上配置不一致。')
   }
   if (step === 'verifiedForm') {
     const actual = get(results[step]), requested = asObject(expected.form), after = fields(actual), wanted = array(requested.fields)
@@ -460,7 +464,8 @@ export function verifyWorkflowLifecycle(input: JsonObject, results: JsonObject, 
 export function describeWorkflowArrangement(results: JsonObject) {
   const arrangement = get(results.verifiedGraph ?? results.arrangement), parsed = parseWorkflowGraph(arrangement.stepInfoAdjustXml)
   const publicId = (value: string) => value === 'startEvent1' ? 'start' : value === 'endEvent1' ? 'end' : value.startsWith('userTask') ? value.slice(8) : value
-  return { applicationId: get(results.source).id, arrangementVersion: parsed.version, steps: describeWorkflowDefinitionSteps(asObject(results.steps).data),
+  return { applicationId: get(results.source).id, arrangementVersion: parsed.version, mode: get(results.source).mode, steps: describeWorkflowDefinitionSteps(asObject(results.steps).data), unarrangedSteps: arrangement.unarrangedSteps ?? [],
+    connections: parsed.connections, actions: parsed.actions, conditionIds: parsed.conditionIds,
     links: parsed.edges.map(edge => ({ from: publicId(edge.from), to: publicId(edge.to) })), conditions: arrangement.stepInfoConditionList ?? [],
     hasConditionalOrActionNodes: /branchTask_|BPMNCombo|listenerTask|actionNode/.test(String(arrangement.stepInfoAdjustXml)) }
 }

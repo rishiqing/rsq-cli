@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:flowable="http://flowable.org/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" xmlns:g6="http://bpmn.io/schema/bpmn/g6/1.0" xmlns:activiti="http://activiti.org/bpmn" typeLanguage="http://www.w3.org/2001/XMLSchema" expressionLanguage="http://www.w3.org/1999/XPath" targetNamespace="http://www.flowable.org/processdef">
+  <process id="flow101" name="Example">
+    <startEvent id="startEvent1"></startEvent>
+    <userTask id="userTask19" name="userTask19"></userTask>
+    <inclusiveGateway id="inclusiveGateway_userTask19" name="userTask19" default="inclusiveGateway_userTask19-inclusiveGateway19"></inclusiveGateway>
+    <sequenceFlow id="userTask19-inclusiveGateway_userTask19" sourceRef="userTask19" targetRef="inclusiveGateway_userTask19"></sequenceFlow>
+    <parallelGateway id="parallelGateway_19_7_left" name="parallelGateway_19_7_left"></parallelGateway>
+    <parallelGateway id="parallelGateway_19_7_right" name="parallelGateway_19_7_right"></parallelGateway>
+    <parallelGateway id="parallelGateway_19_8_left" name="parallelGateway_19_8_left"></parallelGateway>
+    <parallelGateway id="parallelGateway_19_8_right" name="parallelGateway_19_8_right"></parallelGateway>
+    <inclusiveGateway id="inclusiveGateway19" name="inclusiveGateway19"></inclusiveGateway>
+    <parallelGateway id="parallelGateway_inclusiveGateway19" name="inclusiveGateway19"></parallelGateway>
+    <sequenceFlow id="inclusiveGateway19-parallelGateway_inclusiveGateway19" sourceRef="inclusiveGateway19" targetRef="parallelGateway_inclusiveGateway19"></sequenceFlow>
+    <endEvent id="endEvent1"></endEvent>
+    <sequenceFlow id="startEvent1-userTask19" sourceRef="startEvent1" targetRef="userTask19">
+    </sequenceFlow>
+    <sequenceFlow id="inclusiveGateway_userTask19-parallelGateway_19_7_left" sourceRef="inclusiveGateway_userTask19" targetRef="parallelGateway_19_7_left">
+      <conditionExpression xsi:type="tFormalExpression">${creatorId == 7}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="parallelGateway_19_7_left-parallelGateway_19_7_right" sourceRef="parallelGateway_19_7_left" targetRef="parallelGateway_19_7_right">
+    </sequenceFlow>
+    <sequenceFlow id="parallelGateway_19_7_right-inclusiveGateway19" sourceRef="parallelGateway_19_7_right" targetRef="inclusiveGateway19">
+    </sequenceFlow>
+    <sequenceFlow id="inclusiveGateway_userTask19-parallelGateway_19_8_left" sourceRef="inclusiveGateway_userTask19" targetRef="parallelGateway_19_8_left">
+      <conditionExpression xsi:type="tFormalExpression">${creatorId == 8}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="parallelGateway_19_8_right-inclusiveGateway19" sourceRef="parallelGateway_19_8_right" targetRef="inclusiveGateway19">
+    </sequenceFlow>
+    <sequenceFlow id="parallelGateway_inclusiveGateway19-endEvent1" sourceRef="parallelGateway_inclusiveGateway19" targetRef="endEvent1">
+    </sequenceFlow>
+    <sequenceFlow id="parallelGateway_19_8_left-parallelGateway_19_8_right" sourceRef="parallelGateway_19_8_left" targetRef="parallelGateway_19_8_right">
+    </sequenceFlow>
+    <sequenceFlow id="inclusiveGateway_userTask19-inclusiveGateway19" sourceRef="inclusiveGateway_userTask19" targetRef="inclusiveGateway19">
+    </sequenceFlow>
+  </process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_flow101">
+    <bpmndi:BPMNPlane bpmnElement="flow101" id="BPMNPlane_flow101">
+      <bpmndi:BPMNShape bpmnElement="startEvent1" id="BPMNShape_startEvent1">
+        <omgdc:Bounds width="100" height="40" x="0" y="0"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="userTask19" id="BPMNShape_userTask19" g6:isBranchTask="true" g6:conditionType="inclusive">
+        <omgdc:Bounds width="100" height="40" x="150" y="0"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="parallelGateway_19_7_left" id="BPMNShape_parallelGateway_19_7_left" g6:parallelGatewayConditionExpression="creatorId == 7" g6:branchTaskConditionId="branchTask_19_7">
+        <omgdc:Bounds width="100" height="40" x="300" y="-90"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="parallelGateway_19_7_right" id="BPMNShape_parallelGateway_19_7_right" g6:branchTaskConditionId="branchTask_19_7">
+        <omgdc:Bounds width="100" height="40" x="530" y="-90"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="parallelGateway_19_8_left" id="BPMNShape_parallelGateway_19_8_left" g6:parallelGatewayConditionExpression="creatorId == 8" g6:branchTaskConditionId="branchTask_19_8">
+        <omgdc:Bounds width="100" height="40" x="300" y="90"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="parallelGateway_19_8_right" id="BPMNShape_parallelGateway_19_8_right" g6:branchTaskConditionId="branchTask_19_8">
+        <omgdc:Bounds width="100" height="40" x="530" y="90"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="actionNode_suspend" id="BPMNShape_actionNode_suspend" g6:branchTaskConditionId="branchTask_19_8" g6:actionNodeType="close-flow">
+        <omgdc:Bounds width="100" height="40" x="420" y="90"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="inclusiveGateway19" id="BPMNShape_inclusiveGateway19" g6:branchTaskGateway="right-inclusive">
+        <omgdc:Bounds width="100" height="40" x="700" y="0"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="endEvent1" id="BPMNShape_endEvent1">
+        <omgdc:Bounds width="100" height="40" x="850" y="0"></omgdc:Bounds>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge bpmnElement="startEvent1-userTask19" sourceElement="BPMNShape_startEvent1" targetElement="BPMNShape_userTask19" g6:branchTaskColor="" g6:isAutoBack="" id="BPMNEdge_startEvent1-userTask19">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="userTask19-parallelGateway_19_7_left" sourceElement="BPMNShape_userTask19" targetElement="BPMNShape_parallelGateway_19_7_left" g6:branchTaskColor="" id="BPMNEdge_userTask19-parallelGateway_19_7_left" g6:isBranchTaskEdge="true">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+        <sequenceFlow id="userTask19-parallelGateway_19_7_left" sourceRef="userTask19" targetRef="parallelGateway_19_7_left">
+          <conditionExpression xsi:type="tFormalExpression">${creatorId == 7}</conditionExpression>
+        </sequenceFlow>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="parallelGateway_19_7_left-parallelGateway_19_7_right" sourceElement="BPMNShape_parallelGateway_19_7_left" targetElement="BPMNShape_parallelGateway_19_7_right" g6:branchTaskColor="" g6:isAutoBack="" id="BPMNEdge_parallelGateway_19_7_left-parallelGateway_19_7_right">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="parallelGateway_19_7_right-inclusiveGateway19" sourceElement="BPMNShape_parallelGateway_19_7_right" targetElement="BPMNShape_inclusiveGateway19" g6:branchTaskColor="" g6:isAutoBack="" id="BPMNEdge_parallelGateway_19_7_right-inclusiveGateway19">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="userTask19-parallelGateway_19_8_left" sourceElement="BPMNShape_userTask19" targetElement="BPMNShape_parallelGateway_19_8_left" g6:branchTaskColor="" id="BPMNEdge_userTask19-parallelGateway_19_8_left" g6:isBranchTaskEdge="true">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+        <sequenceFlow id="userTask19-parallelGateway_19_8_left" sourceRef="userTask19" targetRef="parallelGateway_19_8_left">
+          <conditionExpression xsi:type="tFormalExpression">${creatorId == 8}</conditionExpression>
+        </sequenceFlow>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="parallelGateway_19_8_left-actionNode_suspend" sourceElement="BPMNShape_parallelGateway_19_8_left" targetElement="BPMNShape_actionNode_suspend" g6:branchTaskColor="" g6:isAutoBack="" id="BPMNEdge_parallelGateway_19_8_left-actionNode_suspend">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="actionNode_suspend-parallelGateway_19_8_right" sourceElement="BPMNShape_actionNode_suspend" targetElement="BPMNShape_parallelGateway_19_8_right" g6:branchTaskColor="" g6:isAutoBack="" id="BPMNEdge_actionNode_suspend-parallelGateway_19_8_right">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="parallelGateway_19_8_right-inclusiveGateway19" sourceElement="BPMNShape_parallelGateway_19_8_right" targetElement="BPMNShape_inclusiveGateway19" g6:branchTaskColor="" g6:isAutoBack="" id="BPMNEdge_parallelGateway_19_8_right-inclusiveGateway19">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="inclusiveGateway19-endEvent1" sourceElement="BPMNShape_inclusiveGateway19" targetElement="BPMNShape_endEvent1" g6:branchTaskColor="" id="BPMNEdge_inclusiveGateway19-endEvent1" g6:isBranchTaskEdge="true">
+        <omgdi:waypoint x="0" y="0"></omgdi:waypoint>
+        <omgdi:waypoint x="80" y="40"></omgdi:waypoint>
+        <sequenceFlow id="inclusiveGateway19-endEvent1" sourceRef="inclusiveGateway19" targetRef="endEvent1">
+        </sequenceFlow>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

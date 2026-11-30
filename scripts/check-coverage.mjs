@@ -287,7 +287,7 @@ export function auditWorkflows(definition, catalog, businessScope) {
           'workflow-lifecycle-step-edit': ['PUT', '/task/workflow/step/info', ['source', 'forms', 'steps']],
           'workflow-lifecycle-step-remove': ['DELETE', '/task/workflow/step/info', ['source', 'steps']],
           'workflow-lifecycle-deploy': ['POST', '/task/workflow/step/info/adjust/close', ['source', 'steps']],
-          'workflow-lifecycle-graph-apply': ['POST', '/task/workflow/step/info/adjust/save', ['source', 'steps', 'arrangement']],
+          'workflow-lifecycle-graph-apply': ['POST', '/task/workflow/step/info/adjust/save/with-actions', ['source', 'steps', 'arrangement', 'priorListeners']],
           'workflow-lifecycle-start': ['POST', '/task/workflow/process/info/start', ['source', 'steps']],
           'workflow-lifecycle-instance-form': ['GET', '/task/workflow/process/info/step/list/auditsAndForms', ['process', 'instanceStep']],
           'workflow-lifecycle-step-timing': ['POST', '/task/workflow/process/info/sheet/stepUseTimeList', ['process', 'instanceStep']],

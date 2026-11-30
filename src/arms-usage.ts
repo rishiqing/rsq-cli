@@ -11,7 +11,7 @@ export async function runArmsUsage(ctx:Context,flow:Workflow,input:JsonObject,se
   validateUsageWorkflow(flow)
   const r=usageRuntime(ctx,flow,session,options), action=flow.usageAction!
   try {
-    const result=action.startsWith('todo-')?await runTodoUsage(r,action,input):action.startsWith('view-')?await runProjectViews(r,action,input):action.startsWith('workflow-')?await runWorkflowDiscovery(r,action,input):['task-activity','record-activity','record-comments','record-comment-add','record-comment-remove'].includes(action)?await runRecordCollaboration(r,action,input):usageError('INVALID_CONTRACT','未知 ARMS 业务命令。')
+    const result=action.startsWith('todo-')?await runTodoUsage(r,action,input):action.startsWith('view-')?await runProjectViews(r,action,input):action.startsWith('workflow-')?await runWorkflowDiscovery(r,action,input):(action === 'task-activity' || action.startsWith('record-'))?await runRecordCollaboration(r,action,input):usageError('INVALID_CONTRACT','未知 ARMS 业务命令。')
     return r.finish(result)
   }catch(error){return r.fail(error)}
 }

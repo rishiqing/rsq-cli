@@ -43,6 +43,8 @@ import { describeReplayTemplateComponents } from './replay.js'
 import { prepareCooperation, describeCooperation } from './cooperation.js'
 import { prepareAction, verifyAction, validateActionInput } from './action.js'
 import { prepareProjectCollection, verifyProjectCollection, describeProjectCollection } from './project-collection.js'
+import { isConfigurableAction, validateActionEditInputs } from './workflow-action-edits.js'
+import { prepareGraphActionAttributes, previewGraphActionLookups } from './workflow-action-prepare.js'
 import { prepareWorkflowContext, verifyWorkflowContext, describeWorkflowConfiguration, describeWorkflowFormRecords } from './workflow-context.js'
 import { verifyWorkflowLifecycle, describeWorkflowInstance, describeWorkflowArrangement, validateWorkflowStepObservation } from './workflow-lifecycle.js'
 import { prepareOkrContext, verifyOkrContext, describeOkrContext } from './okr-context.js'
@@ -185,6 +187,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
   if (!validate(input)) throw new RsqError('INVALID_INPUT', '业务参数与 Schema 不符。', 2, {
     issues: validate.errors?.map(e => ({ path: e.instancePath, keyword: e.keyword, message: e.message })),
   })
+  if (flow.steps.some(step => step.prepare === 'workflow-lifecycle-graph-apply')) validateActionEditInputs(input.actionEdits)
   for (const step of flow.steps) validateTaskCreationVisibility(flow, step)
   flow.steps.forEach((_step, index) => validateWorkflowPermissions(flow, index))
   validateWorkflowScope(flow)
@@ -246,6 +249,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
     ...(workflowScopeSchema(flow) && { scope: workflowScopeSchema(flow) }),
     inputFields: Object.keys(input), steps: flow.steps.map((step, index) => ({ id: step.id, description: step.description,
       command: step.transfer ? 'HTTP 对象存储字节上传' : operations[index]!.command, effect: step.transfer ? 'write' : operations[index]!.effect,
+      ...(step.prepare === 'workflow-lifecycle-graph-apply' && { actionLookups: previewGraphActionLookups(input) }),
       ...(step.permissions && { permissions: step.permissions }),
       ...(step.creationVisibility && { creationVisibility: step.creationVisibility }), ...(step.collectPages && { collectPages: step.collectPages }), ...(step.readback && { readback: step.readback }), ...(step.waitBeforeMs && { waitBeforeMs: step.waitBeforeMs }),
       context: ['arms-usage', 'statistics-drilldown', 'workflow-tasks', 'datasheet-records', 'workflow-datasheet', 'task-type-transition', 'project-card-batch', 'replay-navigation', 'file-library-quit', 'replay-collection-config', 'project-excel', 'project-import', 'ai-config', 'automation', 'developer', 'okr-indicators', 'okr-performance', 'okr-statistics', 'ai-market', 'replay-topic', 'signature', 'project-schedule', 'document', 'cloud-file', 'datasheet-admin', 'appraisal', 'task-audit', 'okr-alignment', 'okr-actions'].includes(flow.executor ?? '') ? 'resolve-from-verified-http-context' : step.forEach ? 'iterate-fetched-context' : step.prepare ? 'build-from-fetched-context' : JSON.stringify(step.input).includes('$result') ? 'resolve-after-previous-step' : 'resolve-from-input',
@@ -296,7 +300,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
   for (let i = 0; i < flow.steps.length; i++) {
     const step = flow.steps[i], op = operations[i]!
     const effect = step.transfer ? 'write' : op.effect
-    let responseReceived = false, completedIterations = 0
+    let responseReceived = false, completedIterations = 0, resolvingActionChoices = false
     try {
       for (const rule of step.permissions ?? []) requirePermission(at(results, rule.from), rule.anyOf, { message: rule.message })
       if (step.waitBeforeMs) await delay(step.waitBeforeMs)
@@ -308,6 +312,11 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
           if (typeof checkpoint.uploadId === 'string') resources.uploadId = checkpoint.uploadId
         })
         responseReceived = true; completed.push(step.id); continue
+      }
+      if (step.prepare === 'workflow-lifecycle-graph-apply' && Array.isArray(input.actionEdits) && input.actionEdits.some(edit => isConfigurableAction(asObject(edit)))) {
+        resolvingActionChoices = true
+        results.actionAttributes = await prepareGraphActionAttributes(ctx, input, results, session, options)
+        resolvingActionChoices = false
       }
       const args = step.prepare?.startsWith('web-export-')
         ? prepareWebExport(step.prepare, input, results, asObject(resolve(step.input, input, results)))
@@ -396,13 +405,13 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
       }
     } catch (error) {
       const failure = error instanceof RsqError ? error : new RsqError('WORKFLOW_FAILED', '业务步骤未能完成。')
-      const uncertain = effect !== 'read' && !responseReceived && (['NETWORK_ERROR', 'TIMEOUT', 'UNEXPECTED_RESPONSE', 'RESPONSE_SCHEMA_MISMATCH', 'STORAGE_TRANSFER_UNKNOWN'].includes(failure.code)
+      const uncertain = !resolvingActionChoices && effect !== 'read' && !responseReceived && (['NETWORK_ERROR', 'TIMEOUT', 'UNEXPECTED_RESPONSE', 'RESPONSE_SCHEMA_MISMATCH', 'STORAGE_TRANSFER_UNKNOWN'].includes(failure.code)
         || failure.code === 'HTTP_ERROR' && Number(failure.details?.httpStatus) >= 500
         || failure.code === 'BUSINESS_ERROR' && /^5\d{5}$/.test(String(failure.details?.upstreamCode)))
       throw new RsqError(failure.code, failure.message, failure.exit, {
-        workflow: flow.id, failedStep: step.id, completedSteps: completed, resources,
+        workflow: flow.id, failedStep: resolvingActionChoices ? 'actionContext' : step.id, completedSteps: completed, resources,
         ...(step.forEach && { completedIterations, ...(!responseReceived && { failedItemIndex: completedIterations }) }),
-        writeOutcome: uncertain ? 'unknown' : responseReceived && effect !== 'read' ? 'response-received' : 'check-completed-steps',
+        writeOutcome: resolvingActionChoices ? 'graph-not-submitted' : uncertain ? 'unknown' : responseReceived && effect !== 'read' ? 'response-received' : 'check-completed-steps',
         retry: 'manual-after-readback', automaticRollback: false,
         ...(failure.details && { cause: failure.details }),
       })

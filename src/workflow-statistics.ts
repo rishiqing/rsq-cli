@@ -30,7 +30,7 @@ function steps(results: JsonObject) {
   if (new Set(ids).size !== ids.length) return missing('流程统计步骤目录包含重复 ID。')
   return rows
 }
-function users(results: JsonObject) {
+export function workflowVisibleMembers(results: JsonObject) {
   const directory = companyDirectoryUsers(results.directory), range = asObject(results.range)
   if (!['all', 'part'].includes(String(range.rangeRadio))) return missing('流程成员可见范围类型未知。')
   if (range.rangeRadio === 'all') return directory
@@ -71,7 +71,7 @@ export function prepareWorkflowStatistics(kind: string, input: JsonObject, resul
   }
   application(input, results)
   if (kind === 'workflow-statistics-steps') return { query: { applicationId: input.applicationId, isContainAutoStep: false } }
-  steps(results); const available = users(results)
+  steps(results); const available = workflowVisibleMembers(results)
   if (input.efficiencyUserId !== undefined && !available.some(user => same(user.id, input.efficiencyUserId))) throw new RsqError('FORBIDDEN', '执行人不在流程应用的实际可见范围内。', 4)
   if (input.stepId !== undefined && !steps(results).some(step => same(step.id, input.stepId))) throw new RsqError('FORBIDDEN', '步骤不属于所选流程应用的当前步骤目录。', 4)
   if (kind === 'workflow-statistics-indicator') return { query: { applicationId: input.applicationId } }
@@ -113,7 +113,7 @@ export function describeWorkflowStatistics(input: JsonObject, results: JsonObjec
   const session = identity(results, supplied), source = application(input, results)
   return { application: { id: id(source.id), name: source.name, enterStatistics: true }, identity: session.identity,
     steps: steps(results).map(row => ({ id: id(row.id), name: row.name })),
-    executors: users(results).map(user => ({ id: id(user.id), showName: user.showName })),
+    executors: workflowVisibleMembers(results).map(user => ({ id: id(user.id), showName: user.showName })),
     indicators: { ...asObject(unwrap(results.indicators)), avgTimeUnit: 'milliseconds', delayRateUnit: 'percent', filters: 'all-visible-processes-no-date-or-member-filter' },
     ...(results.report !== undefined && { report: page(input, results) }),
     semantics: ['四项指标是全应用范围，不随效率/执行表的日期与人员筛选变化。', '效率和执行表按不同日期字段筛选；百分比和中文时长保留服务端原值，- 不视为零。', '上下文 GET 会保存应用偏好并可能初始化或同步流程成员；不自动重放。', '当前应用表没有专用明细下钻 HTTP；公司级统计使用 statistics company workflow 命令的真实明细。'] }
