@@ -112,14 +112,16 @@ test('order state is fresh per command and never reused across profile, team or 
 })
 test('all supported login identities check their own service; null companies remain personal context', async () => {
   for (const method of ['password', 'wecom', 'dingtalk', 'feishu', 'wps']) {
+    const app = method === 'wps' ? 'wps_plan' : 'rsq'
     for (const identity of [{ userId: '101', username: 'fixture' }, session.identity]) {
       const supplied = { ...session, method, identity }, calls = []
       const transport = async (url, init) => {
         calls.push(url.pathname)
         assert.equal(url.origin, origin('production', method === 'password' ? 'site' : method))
         assert.equal(new Headers(init.headers).get('token'), supplied.accessToken)
+        if (url.pathname.endsWith('/state/independent')) assert.equal(url.searchParams.get('app'), app)
         const payload = url.pathname === '/task/login/authAjax' ? { success: true, id: '101', username: 'fixture', token: supplied.accessToken, team: identity.teamId ? { id: identity.teamId, name: 'Fixture' } : null }
-          : { ...state, deadLine: '2000-01-01 00:00:00' }
+          : { ...state, mainApp: app, deadLine: '2000-01-01 00:00:00' }
         return new Response(JSON.stringify(payload))
       }
       await assert.rejects(executeOperation(ctx, op('task get'), { query: { id: '301' } }, supplied, { transport }), error => error.code === 'COMPANY_EXPIRED')

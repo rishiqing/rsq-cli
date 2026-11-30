@@ -4,7 +4,7 @@ import { mkdir, open, lstat, rename, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { CookieJar } from 'tough-cookie'
-import { configRoot, origin, RsqError, type Context, type Identity, type LoginMethod } from './core.js'
+import { accountEntries, configRoot, RsqError, type Context, type Identity, type LoginMethod } from './core.js'
 
 export type Session = {
   version: 1; method: LoginMethod; identity: Identity; accessToken: string; expiresAt: number
@@ -77,8 +77,12 @@ export function requireSession(session: Session | null): Session {
   if (!session || session.expiresAt <= Date.now()) throw new RsqError('AUTH_REQUIRED', '没有可用会话，请执行 rsq login。', 3)
   return session
 }
+export function sessionEntry(ctx: Context, method: LoginMethod) {
+  // Existing v1 profiles signed in through exactly one configured entry per method.
+  return accountEntries[ctx.environment][method === 'password' ? 'site' : method]
+}
 export function sessionOrigin(ctx: Context, method: LoginMethod): string {
-  return origin(ctx.environment, method === 'password' ? 'site' : method)
+  return sessionEntry(ctx, method).origin
 }
 export function cookieJar(session: Session): CookieJar {
   return session.cookies ? CookieJar.deserializeSync(session.cookies) : new CookieJar()

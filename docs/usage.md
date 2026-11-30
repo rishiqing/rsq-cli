@@ -8,6 +8,8 @@ rsq whoami --profile work
 rsq organization list --profile work
 ```
 
+用 `rsq organization access inspect --profile work` 查看当前公司在登录应用中的套餐、人数和功能。输出的 `.result.state` 中，`mainApp` 标明产品，`usersCount` 是已用人数，`userLimit` 是席位上限。WPS 项目管理入口使用 `wps_plan` 套餐。业务命令检查同一份权益，席位刚好用满时可继续使用已开通的功能，超过上限或套餐到期时会拦截业务操作。
+
 所有业务从 Schema 发现：
 
 ```sh

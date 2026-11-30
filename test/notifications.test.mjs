@@ -78,9 +78,10 @@ test('notification settings follow visible UI keys and actual platform, retainin
   await run('notification settings reset', {}, f)
 })
 test('company-wide settings require explicit company, UI edition and role; public dispatch also enforces subscription state', async () => {
-  for (const [options, code] of [[{ level: 'basic' },'FEATURE_UPGRADE_REQUIRED'], [{ mainApp: 'okr' },'FEATURE_UPGRADE_REQUIRED'], [{ companyPermission: false },'FORBIDDEN']]) {
+  for (const [options, code] of [[{ level: 'basic' },'FEATURE_UPGRADE_REQUIRED'], [{ mainApp: 'wps_plan' },'FEATURE_UPGRADE_REQUIRED'], [{ companyPermission: false },'FORBIDDEN']]) {
     const f = fixture(options)
-    await assert.rejects(run('notification settings apply-company', { companyId: '7' }, f), { code })
+    const profile = options.mainApp === 'wps_plan' ? { ...session, method: 'wps' } : session
+    await assert.rejects(runWorkflow(ctx, flow('notification settings apply-company'), { companyId: '7' }, profile, { approved: true, transport: f.transport }), { code })
     assert.equal(f.calls.filter(call => call.method !== 'GET').length, 0)
   }
   const valid = await run('notification settings apply-company', { companyId: '7' }, fixture())

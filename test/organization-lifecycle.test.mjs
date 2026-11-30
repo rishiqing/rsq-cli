@@ -74,7 +74,7 @@ test('company lifecycle rejects wrong team, unconfirmed name, noncreator, self/f
     ['transfer', { ...args, userId: '999' }, {}, original, 'FORBIDDEN'],
     ['remove', args, { userFrom: 'qywx' }, original, 'FORBIDDEN'],
     ['remove', args, {}, { ...original, method: 'wecom' }, 'FORBIDDEN'],
-    ['remove', args, { state: { mainApp: 'wps' } }, original, 'FORBIDDEN'],
+    ['remove', args, { state: { mainApp: 'wps_plan' } }, { ...original, method: 'wps' }, 'FORBIDDEN'],
     ['remove', args, { state: { deadLine: '2000-01-01 00:00:00' } }, original, 'COMPANY_EXPIRED'],
     ['transfer', { ...args, userId: '102' }, { state: { usersCount: 11 } }, original, 'COMPANY_OVER_CAPACITY'],
   ]) {

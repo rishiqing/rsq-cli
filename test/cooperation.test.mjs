@@ -40,7 +40,7 @@ function workflowService(features = [], permissions = {}) {
   const calls = []
   return { calls, transport: async (url, init) => {
     calls.push({ url, init })
-    if (url.pathname === '/task/ordercenter/v2/member/state/independent') return json({ vt: 'basic', deadLine: '2100-01-01 00:00:00', usersCount: 1, userLimit: 10, mainApp: 'independent' })
+    if (url.pathname === '/task/ordercenter/v2/member/state/independent') return json({ vt: 'basic', deadLine: '2100-01-01 00:00:00', usersCount: 1, userLimit: 10, mainApp: 'rsq' })
     if (url.pathname === '/task/ordercenter/v2/function/available') return json(features)
     if (url.pathname === '/task/authority/v3/authorities/company/current') return json(permissions)
     if (url.pathname === '/task/v1/department/list') return json(tree)

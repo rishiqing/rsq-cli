@@ -26,10 +26,18 @@ export type JsonObject = Record<string, unknown>
 export type Transport = (url: URL, init?: RequestInit) => Promise<Response>
 export const request: Transport = (url, init) => networkFetch(url, { ...init, redirect: 'manual' })
 
-const origins = {
-  production: { site: 'https://www.rishiqing.com', wecom: 'https://qywx.rishiqing.com', dingtalk: 'https://app2245.eapps.dingtalkcloud.com', feishu: 'https://lark.rishiqing.com', wps: 'https://wpsisv-plan.rishiqing.com' },
+// Keep each trusted login URL together with its order-center product.
+const suiteOrder = { app: 'rsq', module: 0 } as const
+export const accountEntries = {
+  production: {
+    site: { origin: 'https://www.rishiqing.com', order: suiteOrder },
+    wecom: { origin: 'https://qywx.rishiqing.com', order: suiteOrder },
+    dingtalk: { origin: 'https://app2245.eapps.dingtalkcloud.com', order: suiteOrder },
+    feishu: { origin: 'https://lark.rishiqing.com', order: suiteOrder },
+    wps: { origin: 'https://wpsisv-plan.rishiqing.com', order: { app: 'wps_plan', module: 5 } },
+  },
 } as const
-export function origin(env: Environment, type: 'site' | BrowserLoginMethod): string { return origins[env][type] }
+export function origin(env: Environment, type: 'site' | BrowserLoginMethod): string { return accountEntries[env][type].origin }
 export function context(environment: string, profile: string): Context {
   if (environment !== 'production') throw new RsqError('INVALID_ENVIRONMENT', '客户 CLI 仅连接日事清正式服务。', 2)
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(profile)) throw new RsqError('INVALID_PROFILE', '无效的 profile 名称。', 2)

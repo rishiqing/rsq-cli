@@ -20040,7 +20040,7 @@
       "input": {},
       "request": {
         "method": "GET",
-        "url": "/task/ordercenter/v2/member/state/independent"
+        "url": "/task/ordercenter/v2/member/state/independent?app=rsq"
       },
       "response": {
         "vt": "fixture-version",

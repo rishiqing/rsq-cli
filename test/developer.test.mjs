@@ -45,7 +45,7 @@ test('rotation requires confirmation, exact current fingerprint and a fresh priv
   await assert.rejects(run('token rotate', input, f), { code: 'CONFIRMATION_REQUIRED' }); assert.equal(f.calls.length, 0)
   const mismatch = fixture(); await assert.rejects(run('token rotate', { ...input, expectedFingerprint: '0'.repeat(64) }, mismatch, { approved: true }), { code: 'CONTEXT_CONFLICT' }); assert.ok(!mismatch.calls.some(c => c.method === 'POST'))
   const changed = fixture({ keyChanged: true }); await assert.rejects(run('token rotate', input, changed, { approved: true }), { code: 'CONTEXT_CONFLICT' }); assert.ok(!changed.calls.some(c => c.method === 'POST'))
-  const changedApp = fixture({ changedApp: true }); await assert.rejects(run('token rotate', input, changedApp, { approved: true }), { code: 'CONTEXT_CONFLICT' }); assert.ok(!changedApp.calls.some(c => c.method === 'POST'))
+  const changedApp = fixture({ changedApp: true }); await assert.rejects(run('token rotate', input, changedApp, { approved: true }), { code: 'ENTITLEMENT_UNAVAILABLE' }); assert.ok(!changedApp.calls.some(c => c.method === 'POST'))
   const result = await run('token rotate', input, f, { approved: true }); assert.equal(result.result.rotated, true); assert.equal(result.result.previousFingerprint, digest(original)); assert.equal(result.result.fingerprint, digest(replacement)); assert.equal(await readFile(input.secretOutput, 'utf8'), replacement + '\n'); assert.equal(f.calls.filter(c => c.method === 'POST').length, 1)
 }))
 test('a readback timeout preserves the new key and an unknown write response is never replayed', async () => directory(async dir => {

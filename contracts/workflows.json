@@ -15638,7 +15638,7 @@
     {
       "id": "closure.organization.access.inspect",
       "command": "organization access inspect",
-      "description": "查看当前公司的订单、人数、功能和权限限制；到期和超员时仍可诊断，不自动续费或开通",
+      "description": "按当前 profile 的实际登录应用查看公司套餐、已用人数、席位上限和功能权限。业务命令按同一应用检查权益，到期或超员时仍可运行此诊断。",
       "effect": "write",
       "methods": [
         "password",

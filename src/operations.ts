@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { asObject, businessError, origin, parseJson, request, responseError, responseJson, RsqError, send, type Context, type JsonObject, type LoginMethod, type Transport } from './core.js'
-import { cookieJar, sessionOrigin, type Session } from './session.js'
+import { cookieJar, sessionEntry, sessionOrigin, type Session } from './session.js'
 import { isSerializedEditorDelta } from './editor-delta.js'
 
 export type Schema = {
@@ -288,6 +288,10 @@ type RunOptions = { dryRun?: boolean; out?: string; approved?: boolean; transpor
 export async function runOperation(ctx: Context, op: Operation, raw: unknown, session: Session | null, options: RunOptions = {}) {
   const input = normalize(op, raw)
   const url = routing(ctx, op, input, session)
+  // Apply the same binding to public diagnostics, permission checks and embedded workflow reads.
+  const entryOrder = session && op.service === 'account' && op.method === 'GET' && op.route === '/task/ordercenter/v2/member/state/independent'
+    ? sessionEntry(ctx, session.method).order : undefined
+  if (entryOrder) url.searchParams.set('app', entryOrder.app)
   if (options.dryRun) return {
     dryRun: true, command: op.command, effect: op.effect, method: op.method, service: op.service,
     origin: op.service === 'account' && !session ? null : url.origin, route: op.route,
@@ -308,6 +312,7 @@ export async function runOperation(ctx: Context, op: Operation, raw: unknown, se
     await stream(response, op.response, options.emit!)
     return undefined
   }
+  if (entryOrder && response.status === 204) throw new RsqError('ENTITLEMENT_UNAVAILABLE', '订单服务未返回当前应用的套餐。', 4)
   if (response.status === 204 || op.method === 'HEAD') return null
   let value: unknown
   if (op.response === 'empty' || op.response === 'json-or-empty' || op.response === 'business-or-empty') {
@@ -321,5 +326,8 @@ export async function runOperation(ctx: Context, op: Operation, raw: unknown, se
   if (!ajv.validate(op.responseSchema as AnySchema, value)) throw new RsqError('RESPONSE_SCHEMA_MISMATCH', '服务响应与已核对契约不符；写操作请先核对结果，勿自动重试。', 5, {
     issues: ajv.errors?.map(error => ({ path: error.instancePath, keyword: error.keyword, message: error.message })),
   })
+  if (entryOrder && (data.mainApp !== entryOrder.app || (data.appModule !== undefined && data.appModule !== entryOrder.module))) {
+    throw new RsqError('ENTITLEMENT_UNAVAILABLE', '订单服务返回的套餐与当前登录入口不一致，请重新查询。', 4, { expectedApp: entryOrder.app })
+  }
   return value
 }
