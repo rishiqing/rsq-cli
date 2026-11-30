@@ -1,79 +1,26 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { asObject, type JsonObject } from './core.js'
-import { children, attrs, parseWorkflowGraph, readDocument, prepareArrangement } from './workflow-graph.js'
+import { children, attrs, parseWorkflowGraph, readDocument, upstreamWorkflowStepIds } from './workflow-graph.js'
+import { branchRules, fieldForRule, fieldTypeCode, fieldUpdate, gatewayId as asId, hasValue, ruleExpression, sameRule, selectedRuleItems, type GatewayArm, type GatewayRule } from './workflow-gateway-rules.js'
+import { readGatewayPeople } from './workflow-gateway-context.js'
 import { gatewayXml } from './workflow-gateway-graph.js'
 import { prepareWorkflowLifecycle, verifyWorkflowLifecycle } from './workflow-lifecycle.js'
 import { requireUsage, usageData, usageError, usageList, usageRows, type UsageRuntime } from './usage-runtime.js'
 
-const symbols = { lt: '<', lte: '<=', eq: '==', gt: '>', gte: '>=' }
-const ruleCodes = { lt: 0, lte: 1, eq: 2, gt: 3, gte: 4 }
-type Operator = keyof typeof symbols
-type NumericRule = { fieldId: string; operator: Operator; value: number }
-type OptionRule = { fieldId: string; operator: 'anyOf'; options: string[]; fieldType: 'Selector' | 'Menu' }
-type Rule = NumericRule | OptionRule
-type Arm = { stepIds: string[]; rule: Rule }
-const complement: Partial<Record<Operator, Operator>> = { lt: 'gte', lte: 'gt', gt: 'lte', gte: 'lt' }
 const invalid = (message: string): never => usageError('INVALID_INPUT', message)
 const conflict = (message: string): never => usageError('CONTEXT_CONFLICT', message)
-const asId = (value: unknown): string => {
-  if (!(typeof value === 'string' && /^[1-9][0-9]*$/.test(value) || typeof value === 'number' && Number.isSafeInteger(value) && value > 0)) return invalid('步骤、条件及字段 ID 必须为有效的十进制整数。')
-  return String(value)
-}
-function resolveRule(raw: JsonObject, fields: JsonObject[]): Rule {
-  const fieldId = asId(raw.fieldId)
-  const field = fields.find(item => String(item.id) === fieldId)
-  if (!field) return invalid('所选字段必须属于分支源步骤绑定的表单。')
-  if (raw.operator === 'anyOf') {
-    if (field.type !== 3 && field.type !== 4 || !Array.isArray(raw.options) || !raw.options.length)
-      return invalid('anyOf 须选择选项或下拉菜单字段，并指定一个或多个选项。')
-    const definitions = usageRows(field.selector)
-    const options = raw.options.map(option => {
-      const matches = definitions.filter(candidate => [candidate.name,candidate.id,candidate.value].some(key => key != null && String(key) === String(option)))
-      if (matches.length !== 1) return invalid('选项不存在或不唯一；请在表单定义中选择该字段的明确选项。')
-      const value = String(matches[0].value ?? '')
-      // The server inserts these values into quoted execution expressions and stores the list as CSV.
-      if (!value || /[,"\\\u0000-\u001f\u007f]/u.test(value)) return invalid('选项值无法由服务端安全表示在分支条件中。')
-      return value
-    })
-    if (new Set(options).size !== options.length) return invalid('同一选项不能在一条条件中重复。')
-    return { fieldId, operator:'anyOf', options, fieldType:field.type === 3 ? 'Selector' : 'Menu' }
+
+// Keep issued recovery receipts valid for commands from releases supporting only single predicates.
+function armBinding(arm: GatewayArm) {
+  const rule = arm.rules[0]
+  if (arm.single && 'operator' in rule && !rule.sourceStepId && ['Selector','Menu',undefined].includes(rule.fieldType) && rule.operator !== 'between') {
+    return [arm.stepIds,rule.fieldId,rule.operator,rule.operator === 'anyOf' ? rule.options : rule.value]
   }
-  if (field.type !== 2) return invalid('数值比较须使用分支源表单中的数字字段。')
-  if (typeof raw.operator !== 'string' || !Object.hasOwn(symbols, raw.operator) ||
-      typeof raw.value !== 'number' || !Number.isFinite(raw.value) || Math.abs(raw.value) > Number.MAX_SAFE_INTEGER || /e/i.test(String(raw.value)))
-    return invalid('请选择受支持的比较运算符及可精确表示的十进制阈值。')
-  return { fieldId, operator:raw.operator as Operator, value:raw.value }
+  return [arm.stepIds,arm.match,arm.rules]
 }
-function branchRules(input: JsonObject, fields: JsonObject[]): Arm[] {
-  const raw = usageRows(input.branches), result: Arm[] = []
-  if (raw.length < 2 || raw.length > 200) return invalid('一个网关支持 2 到 200 条条件分支。')
-  for (const arm of raw) {
-    if (!Array.isArray(arm.stepIds)) return invalid('请按办理顺序列出各分支的步骤；直接汇合时使用空数组。')
-    let rule: Rule
-    if (arm.otherwise === true) {
-      const first = result[0]?.rule
-      if (raw.length !== 2 || !first || first.operator === 'anyOf' || !complement[first.operator] || arm.rule)
-        return invalid('otherwise 仅用于二选一网关的第二条分支，第一条须为可取补集的数值不等式。')
-      rule = { ...first, operator:complement[first.operator]! }
-    } else {
-      rule = resolveRule(asObject(arm.rule), fields)
-    }
-    result.push({ stepIds:arm.stepIds.map(asId), rule })
-  }
-  return result
-}
-function fieldUpdate(rule: Rule) {
-  return rule.operator === 'anyOf' ? { value:rule.options.join(',') } : { rule:ruleCodes[rule.operator], value:String(rule.value) }
-}
-function ruleExpression(rule: Rule, deployed: boolean) {
-  if (rule.operator === 'anyOf') {
-    const prefix = rule.fieldType === 'Selector' ? 'options' : 'dropDownMenu'
-    if (!deployed) return '(' + prefix + rule.fieldId + '.contains(' + JSON.stringify(rule.options) + '))'
-    const variable = (rule.fieldType === 'Selector' ? 'newOptions' : 'newDropDownMenu') + rule.fieldId
-    return '(' + rule.options.map(value => variable + '.contains(' + JSON.stringify(value) + ')').join('||') + ')'
-  }
-  const bare = '(number'+rule.fieldId+symbols[rule.operator]+String(rule.value)+')'
-  return deployed ? '('+bare+')' : bare
+type BoundRule = {rule: GatewayRule; item?: JsonObject}
+function conditionExpression(arm: GatewayArm, pairs: BoundRule[], deployed: boolean) {
+  return pairs.map(({rule,item}) => ruleExpression(rule,deployed,item)).join(arm.match === 'all' ? '&&' : '||')
 }
 function receipt(r: UsageRuntime, binding: unknown[], ids: string[]): string {
   const payload = ids.join('.')
@@ -85,14 +32,6 @@ function recover(r: UsageRuntime, binding: unknown[], token: unknown) {
   if (supplied.length !== expected.length || !timingSafeEqual(expected, supplied)) return invalid('此恢复凭据不属于当前登录会话、源步骤和网关配置。')
   return ids
 }
-function ruleItem(row: JsonObject, id: string, stepId: string, rule: Rule) {
-  requireUsage(String(row.id) === id && (row.stepInfoId == null || String(row.stepInfoId) === stepId), '条件不属于预期步骤。')
-  const type = rule.operator === 'anyOf' ? (rule.fieldType === 'Selector' ? 3 : 4) : 2
-  const fields = usageRows(row.stepFieldList), matches = fields.filter(item => !item.originStepInfoId && String(item.fieldId) === rule.fieldId && item.type === type)
-  requireUsage(matches.length === 1 && String(matches[0].stepInfoId) === stepId &&
-    String(matches[0].stepConditionId) === id && fields.every(item => item === matches[0] || !item.value && !item.deptIds && !item.groupIds), '条件字段未与当前步骤唯一绑定，或已有其他规则。')
-  return matches[0]
-}
 export async function createWorkflowGateway(r: UsageRuntime, input: JsonObject) {
   const applicationId = asId(input.applicationId), stepId = asId(input.stepId)
   const kind = input.kind ?? 'exclusive'
@@ -103,44 +42,62 @@ export async function createWorkflowGateway(r: UsageRuntime, input: JsonObject) 
   requireUsage(String(app.id) === applicationId, '应用定义身份不一致。')
   if (app.mode !== 0 || asObject(app.editControl).flowConfig !== true) return usageError('FORBIDDEN', '创建网关需要标准流程的配置权限。')
   const steps = usageRows(config.steps), anchor = steps.find(step => String(step.id) === stepId)
-  if (!anchor || anchor.stepType !== 'normal') return invalid('请选择应用中绑定表单的主线普通步骤。')
-  const form = usageRows(config.forms).find(item => String(item.id) === String(anchor.formId))
-  const arms = branchRules(input, usageRows(form?.fields ?? []))
+  if (!anchor || anchor.stepType !== 'normal') return invalid('请选择本应用中的普通步骤作为分支源。')
   const query = { query: { applicationId } }, arrangement = async () => usageData(await r.call('GET','/task/workflow/step/info/adjust/init',query,'arrangement'))
   const current = await arrangement(), graph = parseWorkflowGraph(current.stepInfoAdjustXml)
-  const binding = [applicationId,project.projectId ?? null,stepId,kind,arms.map(arm => [arm.stepIds,arm.rule.fieldId,arm.rule.operator,arm.rule.operator === 'anyOf' ? arm.rule.options : arm.rule.value])]
+  const wantsPeople = usageRows(input.branches).some(branch =>
+    [asObject(branch.rule),...usageRows(branch.rules ?? [])].some(rule => rule.subject !== undefined))
+  const context = {stepId,steps,forms:usageRows(config.forms),upstream:upstreamWorkflowStepIds(graph.connections,stepId),
+    ...(wantsPeople && {people:await readGatewayPeople(r)})}
+  const arms = branchRules(input,context)
+  const binding = [applicationId,project.projectId ?? null,stepId,kind,arms.map(armBinding)]
   const resumed = input.resumeToken === undefined ? undefined : recover(r,binding,input.resumeToken)
   const list = async (ids: string[]) => {
-    const response = usageList(await r.call('PUT','/task/workflow/step/branch/list',{body:{idList:ids}},'conditions'))
-    requireUsage(response.length === ids.length, '条件列表不完整。')
-    return ids.map((id,i) => ruleItem(response.find(row => String(row.id) === id) ?? {},id,stepId,arms[i].rule))
+    const rows = usageList(await r.call('PUT','/task/workflow/step/branch/list',{body:{idList:ids}},'conditions'))
+    requireUsage(rows.length === ids.length, '条件列表不完整。')
+    return ids.map((id,index) => {
+      const row = rows.find(candidate => String(candidate.id) === id) ?? {}
+      return { mode:row.conditionType, pairs:selectedRuleItems(row,id,stepId,arms[index]) }
+    })
   }
-  const sameRule = (item: JsonObject, rule: Rule) => (rule.operator === 'anyOf' || item.rule === ruleCodes[rule.operator]) && String(item.value) === fieldUpdate(rule).value
-  const checkRules = async (ids: string[]) => requireUsage((await list(ids)).every((item,i) => sameRule(item,arms[i].rule)), '条件字段、比较运算或阈值未在服务端独立读回。')
-  const result = (ids: string[], version: string) => ({...project,applicationId,stepId,kind,branches:arms.map((branch,i) => ({...branch,conditionId:ids[i]})),arrangementVersion:version,verified:true})
-  const checkRouting = (arranged: JsonObject, ids: string[]) => {
+  const wantedMode = (arm: GatewayArm) => arm.match === 'all' ? 'all' : 'either'
+  const sameMode = (mode: unknown, arm: GatewayArm) => mode === wantedMode(arm) || mode == null && arm.rules.length === 1
+  const checkRules = async (ids: string[]) => (await list(ids)).map(({mode,pairs},i) => {
+    requireUsage(sameMode(mode,arms[i]) && pairs.length === arms[i].rules.length && pairs.every(({item,rule}) => sameRule(item,rule)), '条件组合、字段、人员范围或比较值未在服务端独立读回。')
+    return pairs
+  })
+  const result = (ids: string[], version: string) => ({...project,applicationId,stepId,kind,branches:arms.map((arm,i) => ({
+    stepIds:arm.stepIds,...(arm.single ? {rule:arm.rules[0]} : {match:arm.match,rules:arm.rules}),conditionId:ids[i]})),arrangementVersion:version,verified:true})
+  const checkRouting = (arranged: JsonObject, ids: string[], selected: BoundRule[][]) => {
     const diagram = parseWorkflowGraph(arranged.stepInfoAdjustXml)
-    const flows = children(readDocument(arranged.stepInfoAdjustXml).process,'sequenceFlow')
+    const process = readDocument(arranged.stepInfoAdjustXml).process
+    const flows = children(process,'sequenceFlow')
     const active = usageRows(arranged.stepInfoConditionList)
     requireUsage(ids.every(id => active.some(condition => String(condition.id) === id && String(condition.stepInfoId) === stepId)), '条件没有在当前应用的生效条件中读回。')
     const split = kind + 'Gateway_userTask' + stepId, join = kind + 'Gateway' + stepId
+    const gateway = children(process, kind + 'Gateway').find(node => attrs(node).id === split)
+    const fallback = flows.find(node => attrs(node).sourceRef === split && attrs(node).targetRef === join)
+    requireUsage(gateway && fallback && attrs(fallback).id && attrs(gateway).default === attrs(fallback).id &&
+      !children(fallback, 'conditionExpression').length, '没有读回未命中任何条件时直接汇合的默认路线。')
     const edges = new Set(diagram.edges.map(e => e.from + '>' + e.to))
     requireUsage(edges.has('userTask'+stepId+'>'+split) && edges.has(join+'>parallelGateway_'+join) && ids.every((id,i) => {
       const seq = [split,'parallelGateway_'+stepId+'_'+id+'_left',...arms[i].stepIds.map(s=>'userTask'+s),'parallelGateway_'+stepId+'_'+id+'_right',join]
       const flow = flows.find(node => attrs(node).sourceRef === split && attrs(node).targetRef === seq[1])
-      const rule = arms[i].rule
       const actual = flow && children(flow,'conditionExpression')[0]?._
-      return (actual === '${'+ruleExpression(rule,true)+'}' || rule.operator !== 'anyOf' && actual === '${'+ruleExpression(rule,false)+'}') &&
+      const expected = conditionExpression(arms[i],selected[i],true)
+      const legacy = arms[i].rules.length === 1 && 'operator' in arms[i].rules[0] && arms[i].rules[0].operator !== 'anyOf' &&
+        actual === '${'+conditionExpression(arms[i],selected[i],false)+'}'
+      return (actual === '${'+expected+'}' || legacy) &&
         diagram.conditionIds.includes(id) && seq.slice(1).every((node,j)=>edges.has(seq[j]+'>'+node))
     }), '网关或办理步骤的执行路由未读回。')
   }
   if (resumed?.length === arms.length && resumed.every(id => graph.conditionIds.includes(id))) {
-    checkRouting(current,resumed); await checkRules(resumed); return result(resumed,graph.version)
+    checkRouting(current,resumed,await checkRules(resumed)); return result(resumed,graph.version)
   }
   if (typeof input.expectedArrangement !== 'string' || input.expectedArrangement !== graph.version) return conflict('流程图已变化，请重新读取编排，核对后继续。')
   const listeners = async () => r.call('GET','/task/workflow/step/info/listener/list',query,'listeners')
-  const makeGraph = (xml: unknown, ids: string[], deployed = false) => gatewayXml(xml,stepId,kind,arms.map((arm,i) => ({stepIds:arm.stepIds,conditionId:ids[i],
-    expression:ruleExpression(arm.rule,false),executionExpression:ruleExpression(arm.rule,deployed)})),steps)
+  const makeGraph = (xml: unknown, ids: string[], selected: BoundRule[][]) => gatewayXml(xml,stepId,kind,arms.map((arm,i) => ({
+    stepIds:arm.stepIds,conditionId:ids[i],expression:conditionExpression(arm,selected[i],false),executionExpression:conditionExpression(arm,selected[i],true)})),steps)
   const lifecycle = (xml: string, prior: unknown) => {
     const state: JsonObject = { source:{data:app}, steps:{data:steps}, arrangement:{data:{...current,stepInfoAdjustXml:xml}},priorListeners:prior }
     const args = {applicationId,expectedArrangement:parseWorkflowGraph(xml).version,...(input.rebindMessageSenderNodeIds !== undefined && {rebindMessageSenderNodeIds:input.rebindMessageSenderNodeIds})}
@@ -149,7 +106,7 @@ export async function createWorkflowGateway(r: UsageRuntime, input: JsonObject) 
   }
   // Validate topology, all current action settings, permissions and input before the first provisioning write.
   const prior = await listeners()
-  lifecycle(makeGraph(current.stepInfoAdjustXml,arms.map((_,i) => String(910000000000000001n + BigInt(i)))),prior)
+  lifecycle(makeGraph(current.stepInfoAdjustXml,arms.map((_,i) => String(910000000000000001n + BigInt(i))),arms.map(arm => arm.rules.map(rule => ({rule})))),prior)
   Object.assign(r.resources,{applicationId,stepId,...project})
   let ids = resumed
   if (!ids) {
@@ -168,25 +125,36 @@ export async function createWorkflowGateway(r: UsageRuntime, input: JsonObject) 
     r.resources.conditionIds = [...ids]
   }
   Object.assign(r.resources,{conditionIds:ids,resumeToken:receipt(r,binding,ids)})
-  const items = await list(ids)
-  for (const [i,item] of items.entries()) {
-    const rule = arms[i].rule
-    if (sameRule(item,rule)) continue
-    if (item.value != null && item.value !== '') return conflict('条件内容与本次输入不符，已停止覆盖。')
-    await r.call('PUT','/task/workflow/step/branch/item',{body:{id:asId(item.id),...fieldUpdate(rule)}},'rule'+(i+1))
+  const saved = await list(ids)
+  for (const [i,branch] of saved.entries()) {
+    const arm = arms[i], id = ids[i]
+    if (!sameMode(branch.mode,arm)) {
+      if (branch.mode !== 'all' && branch.mode != null) return conflict('条件的组合方式与本次请求不同，已停止覆盖。')
+      await r.call('PUT','/task/workflow/step/branch',{body:{id,conditionType:wantedMode(arm)}},'conditionMode'+(i+1))
+    }
+    for (const [j,rule] of arm.rules.entries()) {
+      let item = branch.pairs.find(pair => pair.rule === rule)?.item
+      if (!item) {
+        if ('subject' in rule || !rule.sourceStepId) return usageError('CONTEXT_MISSING','服务端没有提供对应的条件字段。')
+        const field = fieldForRule(context,rule.sourceStepId,rule.fieldId)!
+        // An interrupted insert may already have succeeded. On explicit resume the branch
+        // read above discovers the row first, so a cross-step field is never inserted twice.
+        item = usageData(await r.call('POST','/task/workflow/step/branch/item/save/other/step/field',{body:{
+          stepConditionId:id,stepInfoId:stepId,originStepInfoId:rule.sourceStepId,fieldId:rule.fieldId,name:field.name,type:fieldTypeCode(rule),
+        }},'crossField'+(i+1)+'_'+(j+1)))
+        const created = selectedRuleItems({id,stepFieldList:[item]},id,stepId,arm)
+        requireUsage(created.length === 1 && created[0].rule === rule,'跨步骤字段不属于申请的条件、步骤或表单。')
+      }
+      if (sameRule(item,rule)) continue
+      if (hasValue(item)) return conflict('条件内容与本次输入不符，已停止覆盖。')
+      await r.call('PUT','/task/workflow/step/branch/item',{body:{id:asId(item.id),...fieldUpdate(rule)}},'rule'+(i+1)+'_'+(j+1))
+    }
   }
-  await checkRules(ids)
+  const selected = await checkRules(ids)
   const latest = await arrangement()
   if (parseWorkflowGraph(latest.stepInfoAdjustXml).version !== graph.version) return conflict('创建条件期间编排发生变化，已保留条件 ID。')
-  const {state,payload} = lifecycle(makeGraph(latest.stepInfoAdjustXml,ids),await listeners())
-  if (arms.some(arm => arm.rule.operator === 'anyOf')) {
-    // The backend compiles visual optionsN.contains([values]) to its runtime
-    // newOptionsN.contains(value) disjunction. Verify the exact deployed graph.
-    const xml = makeGraph(latest.stepInfoAdjustXml,ids,true)
-    asObject(state.lifecycle).graphSignature = prepareArrangement({applicationId,expectedArrangement:parseWorkflowGraph(xml).version,
-      ...(input.rebindMessageSenderNodeIds !== undefined && {rebindMessageSenderNodeIds:input.rebindMessageSenderNodeIds})},
-      {...latest,stepInfoAdjustXml:xml},app,steps,r.session.identity.userId).signature
-  }
+  // Use the verified server row order and translated user IDs for the executable expressions.
+  const {state,payload} = lifecycle(makeGraph(latest.stepInfoAdjustXml,ids,selected),await listeners())
   await r.call('POST','/task/workflow/step/info/adjust/save/with-actions',payload,'deploy')
   const verified = await arrangement()
   state.verifiedGraph = {data:verified}
@@ -194,8 +162,7 @@ export async function createWorkflowGateway(r: UsageRuntime, input: JsonObject) 
   state.verifiedListeners = await listeners()
   verifyWorkflowLifecycle(input,state,'verifiedListeners')
   const after = parseWorkflowGraph(verified.stepInfoAdjustXml)
-  checkRouting(verified,ids)
-  await checkRules(ids)
+  checkRouting(verified,ids,await checkRules(ids))
   delete r.resources.resumeToken
   return result(ids,after.version)
 }

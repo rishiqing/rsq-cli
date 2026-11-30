@@ -71,6 +71,14 @@ function sortAnchors(groups: Group[],source: Group | undefined,input: JsonObject
   return { anchors: { ...(siblings[index-1] && { frontId: siblings[index-1].id }),...(siblings[index] && { nextId: siblings[index].id }) },order }
 }
 export function prepareProjectContext(kind: string,input: JsonObject,results: JsonObject,supplied: Session | null): JsonObject | null {
+  if (kind === 'project-context-module-mode-readback') {
+    if (input.mode === undefined) return null
+    const createdId = key(asObject(results.created).id)
+    const bound = rows(results.membership).filter(module => same(module.id,createdId) && module.type === 'workflow')
+    if (bound.length !== 1) return assertion('新流程模块无法在所属项目中唯一定位。')
+    return { query: { id: key(bound[0].flowApplicationId) } }
+  }
+
   const action = kind.replace('project-context-',''),session = actor(results,supplied)
   if (action.startsWith('member-')) return prepareProjectMember(action.slice(7),input,results,supplied)
   if (action.startsWith('risk-')) return prepareProjectRisk(action.slice(5),input,results)
@@ -170,6 +178,14 @@ export function prepareProjectContext(kind: string,input: JsonObject,results: Js
 }
 function deltaEqual(actual: unknown,expected: unknown) { if (expected === '') return actual === '' || actual === null;try { return isDeepStrictEqual(typeof actual === 'string' ? parseJson(actual) : actual,typeof expected === 'string' ? parseJson(expected) : expected) } catch { return false } }
 export function verifyProjectContext(input: JsonObject,results: JsonObject,step: string) {
+  if (step === 'verifiedWorkflowMode') {
+    const app = asObject(asObject(results[step]).data)
+    const module = rows(results.membership).find(item => same(item.id,asObject(results.created).id))
+    if (!same(app.id,module?.flowApplicationId) || app.mode !== (input.mode === 'free' ? 1 : 0))
+      return assertion('新建项目流程的应用或模式与请求不一致，请先查看已创建的模块。')
+    return
+  }
+
   if (results.projectMemberContext) return verifyProjectMember(input,results,step)
   if (results.riskContext) return verifyProjectRisk(input,results,step)
   if (results.alterationContext) return verifyProjectAlteration(input,results,step)
@@ -229,4 +245,9 @@ export function describeProjectContext(input: JsonObject,results: JsonObject) {
   if (results.items) return { projects: rows(asObject(results.items).kanbanList).map(publicProject),groups: rows(asObject(results.items).groupList).map(row => ({ id: String(row.id),name: row.name,parentGroupId: row.parentGroupId })),groupId: input.groupId ?? 'all' }
   const tree = results.verifiedGroups ?? results.groups
   return { groups: projectGroups(tree).map(group => ({ id: group.id,name: group.row.name,parentId: group.parentId,depth: group.depth,displayOrder: group.row.displayOrder,canCreateChildGroup: !builtins.has(group.id) && group.depth < 5 && group.row.canCreateChildGroup !== false,projectIds: rows(group.row.kanbanList ?? []).map(project => key(project.id)) })),...(results.createdGroup != null && { id: key(asObject(results.createdGroup).id) }),verified: results.verifiedGroups != null }
+}
+
+export function projectModuleCreationInput(args: JsonObject): JsonObject {
+  const body = asObject(args.body)
+  return body.mode === undefined ? args : { ...args, body: { ...body, workflowModuleSubType: 'projectWorkflow' } }
 }

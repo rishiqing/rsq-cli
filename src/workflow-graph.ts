@@ -53,13 +53,17 @@ function actionBindings(graph: Diagram) {
     return { shape, nodeId, type, before, after, back }
   })
 }
-function branchId(shape: JsonObject | undefined) {
+export function branchMarker(shape: JsonObject | undefined) {
   if (!shape) return undefined
   const a = attrs(shape)
   const marker = a['g6:branchTaskConditionId'] || (a['g6:isBranchTask'] !== 'true' && a['g6:comboId'])
   if (!marker) return undefined
   const parts = /^(?:branchTask|combo)_([1-9][0-9]*)_([1-9][0-9]*)$/.exec(String(marker))
-  return parts?.[2] ?? incomplete('无法识别当前编排的分支标识。')
+  if (!parts) return incomplete('无法识别当前编排的分支标识。')
+  return 'branchTask_' + parts[1] + '_' + parts[2]
+}
+function branchId(shape: JsonObject | undefined) {
+  return branchMarker(shape)?.split('_')[2]
 }
 function editableEndpoints(edge: DisplayEdge, source?: JsonObject, target?: JsonObject) {
   return Boolean(source && target && !edge.back && !attrs(source)['g6:actionNodeType'] && !attrs(target)['g6:actionNodeType'] &&
@@ -204,8 +208,9 @@ function newShape(graph: Diagram, id: string, source: JsonObject, target: JsonOb
   const bounds = (node: JsonObject) => attrs(list(element(node, 'Bounds'))[0] ?? {})
   const start = bounds(source), end = bounds(target)
   const { shapes } = geometry(graph)
+  const marker = branchMarker(source)
   const shape: JsonObject = { $: { id: 'BPMNShape_' + id, bpmnElement: id, ...extra,
-    ...(branchId(source) && { 'g6:branchTaskConditionId': String(attrs(source)['g6:branchTaskConditionId'] ?? attrs(source)['g6:comboId']).replace(/^combo_/, 'branchTask_'), 'g6:branchTaskColor': attrs(source)['g6:branchTaskColor'] ?? '' }) },
+    ...(marker && { 'g6:branchTaskConditionId': marker, 'g6:branchTaskColor': attrs(source)['g6:branchTaskColor'] ?? '' }) },
     [xmlKey(source, 'Bounds', 'omgdc:Bounds')]: [{ $: { x: (Number(start.x ?? 0) + Number(end.x ?? 0)) / 2, y: (Number(start.y ?? 0) + Number(end.y ?? 0)) / 2, width: 136, height: 58 } }] }
   shapes.push(shape)
   return shape

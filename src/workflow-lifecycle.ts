@@ -309,7 +309,7 @@ export function prepareWorkflowLifecycle(kind: string, input: JsonObject, result
   }
   if (action === 'start') {
     const application = get(results.source); permission(application, 'initProcess')
-    if (application.mode !== 0) throw new RsqError('INVALID_INPUT', '此命令用于标准模式；请先检查应用模式及自由模式发起命令的 Schema。', 2)
+    if (application.mode !== 0) throw new RsqError('INVALID_INPUT', '此命令用于标准模式；请使用 workflow instance free context 选择步骤，并通过 instance free start 发起；项目模块使用 project workflow 前缀。', 2)
     if (!configuredSteps(results).length) throw new RsqError('CONTEXT_MISSING', '流程应用还没有可执行步骤；请先配置并部署。', 2)
     return { body: { applicationId: input.applicationId, name: input.name, userId: input.userId ?? requireSession(session).identity.userId,
       ...(input.identities !== undefined && { identities: input.identities }) } }

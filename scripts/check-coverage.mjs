@@ -47,6 +47,11 @@ export function auditWorkflows(definition, catalog, businessScope) {
   const discoverable = new Set([...builtinCommands.map(command => command.command), ...commands, ...(definition.workflows ?? []).map(flow => flow.command)])
   for (const domain of businessScope?.domains ?? []) for (const cap of domain.capabilities) for (const id of cap.builtinCommands ?? []) if (!builtinCommands.some(command => command.id === id)) issues.push('unknown builtin binding: ' + domain.id + '/' + cap.id + ' -> ' + id)
   for (const flow of definition.workflows ?? []) {
+    const createsProjectModule = ['project module create', 'project template module create'].includes(flow.command)
+    if (createsProjectModule && (!flow.steps.some(step => step.id === 'created' && step.prepare === 'project-module-mode') ||
+        !flow.steps.some(step => step.id === 'verifiedWorkflowMode' && step.prepare === 'project-context-module-mode-readback' && step.verify === 'project-context'))) {
+      issues.push('missing project module mode creation or readback: ' + flow.id)
+    }
     try { validateWorkflowScope(flow) } catch { issues.push('invalid project workflow scope: ' + flow.id) }
     try { validateWorkflowStepObservation(flow) } catch { issues.push('invalid workflow step observation binding: ' + flow.id) }
     try { validateDatasheetTargetWorkflow(flow) } catch { issues.push('invalid datasheet project binding: '+flow.id) }
@@ -659,7 +664,12 @@ export function auditWorkflows(definition, catalog, businessScope) {
           'project-context-template-verify-catalogue': ['GET','/task/v4/template/detailList',['identity','created','template']],
         }
         const projectContextRoute = projectContextRoutes[step.prepare],projectContext = projectContextRoute?.[0] === op?.method && projectContextRoute?.[1] === op?.route && projectContextRoute[2].every(id => steps.has(id))
-        if (!isWebExportAdapter(step.prepare, op, steps) && !workspaceTask && !archive && !datasheet && !statistics && !cooperation && !action && !collection && !workflow && !okr && !deliverable && !library && !replay && !replayStatistics && !replayCreatedTask && !replayOkr && !replayRelations && !application && !task && !execution && !notice && !contact && !taskHours && !efficiency && !search && !projectContext) issues.push('invalid workflow adapter: ' + flow.id)
+        const projectModuleMode = createsProjectModule && (
+          step.prepare === 'project-module-mode' && step.id === 'created' && op?.id === 'rsq.541371c2303d' && op.method === 'POST' && op.route === '/task/v1/kanbanChildCrud' ||
+          step.prepare === 'project-context-module-mode-readback' && step.id === 'verifiedWorkflowMode' && step.verify === 'project-context' &&
+            op?.id === 'rsq.38741e60b872' && op.method === 'GET' && op.route === '/task/workflow/application' && ['created', 'membership', 'verified'].every(id => steps.has(id))
+        )
+        if (!projectModuleMode && !isWebExportAdapter(step.prepare, op, steps) && !workspaceTask && !archive && !datasheet && !statistics && !cooperation && !action && !collection && !workflow && !okr && !deliverable && !library && !replay && !replayStatistics && !replayCreatedTask && !replayOkr && !replayRelations && !application && !task && !execution && !notice && !contact && !taskHours && !efficiency && !search && !projectContext) issues.push('invalid workflow adapter: ' + flow.id)
         steps.add('prepared')
       }
       if (!step.id || steps.has(step.id)) issues.push('duplicate workflow step: ' + flow.id)
@@ -675,7 +685,7 @@ export function auditWorkflows(definition, catalog, businessScope) {
   return issues
 }
 
-export function auditContracts(catalog, definition) {
+export function auditContracts(catalog, definition, businessScope) {
   const issues = [], ids = new Set(), commands = new Set(), ajv = new Ajv({ strict: false })
   ajv.addFormat('quill-delta-json', { type: 'string', validate: isSerializedEditorDelta })
   for (const op of catalog.operations) {
@@ -686,10 +696,10 @@ export function auditContracts(catalog, definition) {
     try { ajv.compile(op.inputSchema); ajv.compile(op.responseSchema) } catch { issues.push('invalid operation schema: ' + op.id) }
     for (const field of op.fields ?? []) if (!op.inputSchema.properties?.[field.in]?.properties?.[field.name]) issues.push('option missing from input schema: ' + op.id + ' ' + field.option)
   }
-  return [...issues, ...auditWorkflows(definition, catalog)]
+  return [...issues, ...auditWorkflows(definition, catalog, businessScope)]
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const issues = auditContracts(read('operations.json'), workflows)
+  const issues = auditContracts(read('operations.json'), workflows, read('business.json'))
   if (issues.length) { console.error(JSON.stringify({ issues }, null, 2)); process.exitCode = 1 }
   else console.log('Business request schemas and workflow bindings are consistent.')
 }

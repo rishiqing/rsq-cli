@@ -1,3 +1,5 @@
+import { runFreeWorkflow } from './workflow-free.js'
+import { workflowGatewayContext } from './workflow-gateway-context.js'
 import { workflowActionContext } from './workflow-action-context.js'
 import { asObject, RsqError, type JsonObject } from './core.js'
 import { requireUsage, usageData, usageError, usageId, usageList, usageRows, usageSnapshotPage, type UsageRuntime } from './usage-runtime.js'
@@ -104,6 +106,8 @@ async function startChildWorkflow(r: UsageRuntime, input: JsonObject) {
 
 export async function runWorkflowDiscovery(r: UsageRuntime, action: string, input: JsonObject) {
   await r.identity()
+  if (action === 'workflow-free-context' || action === 'workflow-free-start') return runFreeWorkflow(r, action, input)
+  if (action === 'workflow-gateway-context') return workflowGatewayContext(r, input)
   if (action === 'workflow-gateway-create') return createWorkflowGateway(r, input)
   if (action === 'workflow-action-context') return workflowActionContext(r, input)
   if (action === 'workflow-export') return exportWorkflow(r, input)

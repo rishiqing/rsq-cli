@@ -162,7 +162,7 @@ export async function workflowResources(r: UsageRuntime) {
 }
 
 export function describeWorkflowResource(resource: WorkflowResource) {
-  const operations = resource.kind === 'application' ? ['form records list', 'instance start'] : ['instance fill', 'instance act']
+  const operations = resource.kind === 'application' ? ['form records list', 'instance start', 'instance free context'] : ['instance fill', 'instance act']
   return {
     ...resource, target: workflowTarget(resource),
     ...(resource.kind === 'application' && { exportTarget: { command: 'workflow export', applicationId: resource.id } }),

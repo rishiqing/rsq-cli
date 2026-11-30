@@ -529,12 +529,14 @@
             "project workflow configuration gateway create",
             "project workflow configuration action context",
             "project workflow configuration graph apply",
-            "workflow configuration deploy"
+            "workflow configuration deploy",
+            "workflow configuration gateway context",
+            "project workflow configuration gateway context"
           ],
           "status": "verified",
           "review": {
             "method": "current-main-path-commands-and-retained-real-http-report-review",
-            "evidenceScope": "账号密码：独立流程和项目流程的金额边界、项目流程三项下拉选项的实际办理步骤、四类动作配置和读回、目标流程及数据表记录的实际变更。流程通知核对至主站接收服务；发送消息核对至本人收件箱写入。"
+            "evidenceScope": "账号密码。独立流程和项目流程已核对金额边界，项目流程已核对三个下拉选项的实际路由。独立流程已办结并读回四项条件全部满足、任一条件分别命中、所有显式条件都未命中时回到公共步骤，以及两层嵌套网关的三条路线。四类动作已配置并读回，其中目标流程及数据表记录的实际变更已核对，流程通知核对至主站接收服务，发送消息核对至本人收件箱写入。"
           },
           "schemas": [
             "rsq schema \"workflow configuration inspect\"",
@@ -549,7 +551,9 @@
             "rsq schema \"project workflow configuration gateway create\"",
             "rsq schema \"project workflow configuration action context\"",
             "rsq schema \"project workflow configuration graph apply\"",
-            "rsq schema \"workflow configuration deploy\""
+            "rsq schema \"workflow configuration deploy\"",
+            "rsq schema \"workflow configuration gateway context\"",
+            "rsq schema \"project workflow configuration gateway context\""
           ]
         },
         {
@@ -561,12 +565,16 @@
             "workflow instance fill",
             "workflow instance act",
             "workflow instance close",
-            "workflow instance reopen"
+            "workflow instance reopen",
+            "workflow instance free context",
+            "workflow instance free start",
+            "project workflow instance free context",
+            "project workflow instance free start"
           ],
           "status": "verified",
           "review": {
             "method": "current-main-path-commands-and-retained-real-http-report-review",
-            "evidenceScope": "representative-password-main-path;not-exhaustive-or-wecom"
+            "evidenceScope": "账号密码。独立自由流程和项目内自由流程按本次所选步骤顺序发起、逐步办理并读回终态。独立自由流程另已核对指定角色成员成为步骤办理人，以及自定义两路并行、分别办理、最后一路完成后实例办结。"
           },
           "schemas": [
             "rsq schema \"workflow instance start\"",
@@ -574,7 +582,11 @@
             "rsq schema \"workflow instance fill\"",
             "rsq schema \"workflow instance act\"",
             "rsq schema \"workflow instance close\"",
-            "rsq schema \"workflow instance reopen\""
+            "rsq schema \"workflow instance reopen\"",
+            "rsq schema \"workflow instance free context\"",
+            "rsq schema \"workflow instance free start\"",
+            "rsq schema \"project workflow instance free context\"",
+            "rsq schema \"project workflow instance free start\""
           ]
         },
         {

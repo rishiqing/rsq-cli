@@ -145,9 +145,77 @@ rsq workflow configuration gateway create --input gateway.json --yes
 rsq workflow configuration graph inspect --application-id 101
 ```
 
-排他网关使用 `exclusive`，包容网关使用 `inclusive`。每条分支支持源步骤表单的一个条件：数字比较，或选项、下拉菜单的 `anyOf`（例如 `{"fieldId":"302","operator":"anyOf","options":["差旅"]}`）。二选一的数字不等式可以用 `otherwise: true` 自动补齐另一侧，三个类别分流时应逐条指定选项。当前从零创建支持主线上分流再汇合；嵌套网关、跨步骤取条件及同一分支组合多个字段仍需在网页配置。
+排他网关用 `exclusive`，包容网关用 `inclusive`。先查看当前步骤可引用的字段、选项、人员、部门及小组。
+
+```sh
+rsq workflow configuration gateway context --application-id 101 --step-id 201
+```
+
+例如，“前一步的申请金额超过 5000，且申请人属于研发部”可以写成下面这一条分支。将示例 ID 替换为 `.result.sources`、`.result.departments` 以及流程定义返回的实际 ID，再放入 `gateway.json` 的 `branches` 数组。
+
+```json
+{
+  "stepIds": ["202"],
+  "match": "all",
+  "rules": [
+    {"sourceStepId": "200", "fieldId": "301", "operator": "gt", "value": 5000},
+    {"subject": "creator", "departmentIds": ["10"]}
+  ]
+}
+```
+
+`match: "any"` 表示其中一条规则满足即可。数字区间用 `between` 和两个整数，例如 `[100, 5000]`，包含两端。选项或下拉菜单用 `anyOf` 和选项数组。每个人员条件可选成员、部门或小组，`creator` 匹配发起人，`executor` 匹配分流步骤执行人。单个数字不等式的二选一分支可用 `otherwise: true` 自动补齐另一侧，组合条件请分别写出各条业务规则。
+
+当所有分支规则都不满足时，流程会直接汇合，继续执行汇合后的步骤。例如，大额研发申请由部门负责人加签，小额申请由专员复核，那么大额的其他部门申请会直接进入汇合后的公共步骤。如果业务要求这些申请也经过审批，要为它们配置相应路线，或把必经审批设在汇合后。
+
+在分支里继续分流时，以该分支中的普通步骤为新的 `stepId`，重新调用 `gateway context`，使用返回的版本执行同一条 `gateway create`。CLI 从已部署的图中识别父分支并保留其汇合路径。
 
 网关创建成功时会部署并读回条件和连线。若中途失败并返回 `resumeToken`，保留原输入，按错误提示用同一登录会话继续。验证实际路由时，用 `workflow instance start` 发起两个实例，在申请步骤分别填写 5000 和 5001，完成步骤，从 `instance inspect` 核对当前办理步骤。
+
+### 发起自由流程
+
+从 `workflow find` 找到应用，或从 `workflow template context` 选择自由模式模板创建应用。项目里可以用 `project module create --project-id <项目ID> --name "临时会签" --type workflow --mode free` 创建自由流程模块。用 `instance free context` 读取本次可选的步骤、角色和办理人。
+
+```sh
+rsq workflow instance free context --application-id 101
+```
+
+将选定的步骤定义 ID 按本次办理顺序放入 `free.json`。例如先复核再批准，给其中一个自选角色指定办理人：
+
+```json
+{
+  "applicationId": "101",
+  "name": "临时会签",
+  "stepIds": ["205", "203"],
+  "roles": [{"roleId": "15", "userIds": ["81"]}]
+}
+```
+
+省略 `roles` 使用默认人员。需要指定连线时，传入 `links`，用 `start`、所选步骤 ID 和 `end` 表示起止点。发起后会核对新实例的应用归属、步骤、连线和指定的角色成员，返回 `.result.processId` 与后续查看命令。
+
+例如，申请后由财务和法务并行复核，把三步都列进 `stepIds`，再在同一份输入里指定这五条连线。申请完成后两人都能开始办理，最后一条路线办结后实例结束。
+
+```json
+{
+  "stepIds": ["201", "202", "203"],
+  "links": [
+    {"from": "start", "to": "201"},
+    {"from": "201", "to": "202"},
+    {"from": "201", "to": "203"},
+    {"from": "202", "to": "end"},
+    {"from": "203", "to": "end"}
+  ]
+}
+```
+
+```sh
+rsq workflow instance free start --input free.json --dry-run
+rsq workflow instance free start --input free.json --yes
+```
+
+项目内使用 `project workflow instance free context/start` 并提供 `projectId`。发起自由流程会清理同一应用的临时条件和动作。服务端只会返回部分草稿，CLI 发现草稿时会停止。同一应用有人正在网页或其他终端编排时，请等对方完成再发起。
+
+若发起返回了实例 ID，但后续核对失败，可用 `instance inspect` 检查该实例。
 
 ### 在连线上配置动作
 

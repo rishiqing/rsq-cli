@@ -1164,6 +1164,14 @@
               "top",
               "bottom"
             ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "general",
+              "free"
+            ],
+            "description": "流程模块模式，general 为标准，free 为自由。默认按网页创建标准流程。"
           }
         },
         "required": [
@@ -1171,7 +1179,23 @@
           "name",
           "type"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "workflow"
+                }
+              }
+            }
+          }
+        ]
       },
       "capabilities": [
         "project/modules"
@@ -1199,12 +1223,16 @@
               "position": {
                 "$input": "/position"
               },
-              "content": "empty"
+              "content": "empty",
+              "mode": {
+                "$input": "/mode"
+              }
             }
           },
           "resources": {
             "moduleId": "/id"
-          }
+          },
+          "prepare": "project-module-mode"
         },
         {
           "id": "membership",
@@ -1268,6 +1296,14 @@
               }
             }
           ]
+        },
+        {
+          "id": "verifiedWorkflowMode",
+          "operationId": "rsq.38741e60b872",
+          "description": "显式选择流程模式时，从新模块实际绑定的应用读回标准或自由模式。",
+          "input": {},
+          "prepare": "project-context-module-mode-readback",
+          "verify": "project-context"
         }
       ],
       "output": {
@@ -1312,7 +1348,22 @@
             ]
           },
           "option": "position"
+        },
+        {
+          "name": "mode",
+          "option": "mode",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "general",
+              "free"
+            ],
+            "description": "流程模块模式，general 为标准，free 为自由。默认按网页创建标准流程。"
+          }
         }
+      ],
+      "relatedCommands": [
+        "project workflow instance free context"
       ]
     },
     {
@@ -1888,6 +1939,14 @@
               "top",
               "bottom"
             ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "general",
+              "free"
+            ],
+            "description": "流程模块模式，general 为标准，free 为自由。默认按网页创建标准流程。"
           }
         },
         "required": [
@@ -1895,7 +1954,23 @@
           "name",
           "type"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "workflow"
+                }
+              }
+            }
+          }
+        ]
       },
       "capabilities": [
         "project-template/contents"
@@ -1955,7 +2030,10 @@
               "position": {
                 "$input": "/position"
               },
-              "content": "empty"
+              "content": "empty",
+              "mode": {
+                "$input": "/mode"
+              }
             },
             "headers": {
               "Plan-Type": "template"
@@ -1963,7 +2041,8 @@
           },
           "resources": {
             "moduleId": "/id"
-          }
+          },
+          "prepare": "project-module-mode"
         },
         {
           "id": "membership",
@@ -2033,6 +2112,14 @@
               }
             }
           ]
+        },
+        {
+          "id": "verifiedWorkflowMode",
+          "operationId": "rsq.38741e60b872",
+          "description": "显式选择流程模式时，从新模块实际绑定的应用读回标准或自由模式。",
+          "input": {},
+          "prepare": "project-context-module-mode-readback",
+          "verify": "project-context"
         }
       ],
       "output": {
@@ -2077,6 +2164,18 @@
             ]
           },
           "option": "position"
+        },
+        {
+          "name": "mode",
+          "option": "mode",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "general",
+              "free"
+            ],
+            "description": "流程模块模式，general 为标准，free 为自由。默认按网页创建标准流程。"
+          }
         }
       ]
     },
@@ -5530,6 +5629,9 @@
       "examples": [
         "rsq schema \"workflow template apply\"",
         "rsq workflow template apply --input request.json"
+      ],
+      "relatedCommands": [
+        "workflow instance free context"
       ]
     },
     {
@@ -5640,7 +5742,11 @@
         "rsq schema \"workflow configuration inspect\"",
         "rsq workflow configuration inspect --input request.json"
       ],
-      "outputAdapter": "workflow-configuration"
+      "outputAdapter": "workflow-configuration",
+      "relatedCommands": [
+        "workflow configuration gateway context",
+        "workflow instance free context"
+      ]
     },
     {
       "id": "closure.workflow.application.clone",
@@ -86510,7 +86616,8 @@
       "relatedCommands": [
         "workflow configuration graph apply",
         "workflow configuration gateway create",
-        "workflow configuration action context"
+        "workflow configuration action context",
+        "workflow configuration gateway context"
       ],
       "resultSchema": {
         "type": "object",
@@ -88718,6 +88825,9 @@
       "examples": [
         "rsq schema \"workflow instance start\"",
         "rsq workflow instance start --input request.json"
+      ],
+      "relatedCommands": [
+        "workflow instance free context"
       ]
     },
     {
@@ -253068,7 +253178,8 @@
         "project list",
         "project workflow instances context",
         "project workflow instances list",
-        "project workflow configuration inspect"
+        "project workflow configuration inspect",
+        "project workflow instance free context"
       ],
       "steps": [],
       "output": {},
@@ -253684,7 +253795,9 @@
         "workflow export",
         "todo workflow inspect",
         "project workflow modules list",
-        "workflow configuration inspect"
+        "workflow configuration inspect",
+        "workflow instance free context",
+        "project workflow instance free context"
       ],
       "resultSchema": {
         "type": "object",
@@ -260524,7 +260637,7 @@
         "feishu",
         "wps"
       ],
-      "description": "为普通步骤创建排他或兼容网关，用表单数字或选项设置分支规则，部署分流、汇合、条件与动作并读回。",
+      "description": "创建排他或包容网关，支持主线及已有分支内的嵌套、多个条件全部或任一满足、前序步骤字段和人员范围；部署后读回规则与办理路线。",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -260569,72 +260682,46 @@
                       "uniqueItems": true
                     },
                     "rule": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "当前分流步骤可用于数值比较的表单字段 ID，由 configuration inspect 发现。"
-                            },
-                            "operator": {
-                              "enum": [
-                                "gt",
-                                "gte",
-                                "lt",
-                                "lte",
-                                "eq"
-                              ],
-                              "description": "依次为大于、大于等于、小于、小于等于、等于。"
-                            },
-                            "value": {
-                              "type": "number",
-                              "description": "比较阈值。"
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "value"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "分流步骤表单中的选择或下拉菜单字段 ID。"
-                            },
-                            "operator": {
-                              "const": "anyOf"
-                            },
-                            "options": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "description": "匹配任意一项，使用该字段内的唯一选项名、ID 或存储值。",
-                              "uniqueItems": true,
-                              "minItems": 1
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "options"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
+                      "$ref": "#/$defs/rule"
                     }
                   },
                   "required": [
                     "stepIds",
                     "rule"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/rule"
+                      },
+                      "minItems": 1,
+                      "maxItems": 200
+                    },
+                    "match": {
+                      "enum": [
+                        "all",
+                        "any"
+                      ],
+                      "default": "all"
+                    }
+                  },
+                  "required": [
+                    "stepIds",
+                    "rules"
                   ],
                   "additionalProperties": false
                 },
@@ -260662,7 +260749,7 @@
                 }
               ]
             },
-            "description": "定义各分支的规则和办理步骤。可选未编排步骤，已编排步骤须在分流点之后形成一段连续主线，各支互不重复。两路数值分支的第二支可用 otherwise 表示第一支不等式的补集；其余情况逐支提供规则。",
+            "description": "在主线或已有分支的普通步骤上分流。同一应用内可选择未编排步骤或分流点后同一分支内连续的步骤。单条件用 rule，组合条件用 rules 和 match（all 或 any）。所有显式规则都未命中时直接汇合，继续执行后续步骤。otherwise 仅用于单个数值不等式的另一侧。跨步骤字段与人员范围从 gateway context 选择。",
             "minItems": 2,
             "maxItems": 200,
             "examples": [
@@ -260719,6 +260806,37 @@
                   },
                   "stepIds": []
                 }
+              ],
+              [
+                {
+                  "stepIds": [
+                    "202"
+                  ],
+                  "rules": [
+                    {
+                      "fieldId": "302",
+                      "sourceStepId": "200",
+                      "operator": "gt",
+                      "value": 5000
+                    },
+                    {
+                      "subject": "creator",
+                      "departmentIds": [
+                        "10"
+                      ]
+                    }
+                  ],
+                  "match": "all"
+                },
+                {
+                  "stepIds": [],
+                  "rule": {
+                    "fieldId": "302",
+                    "sourceStepId": "200",
+                    "operator": "lte",
+                    "value": 5000
+                  }
+                }
               ]
             ],
             "allOf": [
@@ -260739,6 +260857,9 @@
                       ],
                       "properties": {
                         "rule": {
+                          "required": [
+                            "operator"
+                          ],
                           "properties": {
                             "operator": {
                               "enum": [
@@ -260786,7 +260907,184 @@
           "stepId",
           "branches"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "$defs": {
+          "rule": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "enum": [
+                      "gt",
+                      "gte",
+                      "lt",
+                      "lte",
+                      "eq"
+                    ]
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "between"
+                  },
+                  "value": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "包含上下界，按从小到大给两个整数。"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "anyOf"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "enum": [
+                      "creator",
+                      "executor"
+                    ],
+                    "description": "匹配流程发起人或本步骤执行人。成员、部门、小组之间取任一匹配。"
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "departmentIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "subject"
+                ],
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "userIds"
+                    ],
+                    "properties": {
+                      "userIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "departmentIds"
+                    ],
+                    "properties": {
+                      "departmentIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "groupIds"
+                    ],
+                    "properties": {
+                      "groupIds": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
       "parameters": [
         {
@@ -260849,72 +261147,46 @@
                       "uniqueItems": true
                     },
                     "rule": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "当前分流步骤可用于数值比较的表单字段 ID，由 configuration inspect 发现。"
-                            },
-                            "operator": {
-                              "enum": [
-                                "gt",
-                                "gte",
-                                "lt",
-                                "lte",
-                                "eq"
-                              ],
-                              "description": "依次为大于、大于等于、小于、小于等于、等于。"
-                            },
-                            "value": {
-                              "type": "number",
-                              "description": "比较阈值。"
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "value"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "分流步骤表单中的选择或下拉菜单字段 ID。"
-                            },
-                            "operator": {
-                              "const": "anyOf"
-                            },
-                            "options": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "description": "匹配任意一项，使用该字段内的唯一选项名、ID 或存储值。",
-                              "uniqueItems": true,
-                              "minItems": 1
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "options"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
+                      "$ref": "#/$defs/rule"
                     }
                   },
                   "required": [
                     "stepIds",
                     "rule"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/rule"
+                      },
+                      "minItems": 1,
+                      "maxItems": 200
+                    },
+                    "match": {
+                      "enum": [
+                        "all",
+                        "any"
+                      ],
+                      "default": "all"
+                    }
+                  },
+                  "required": [
+                    "stepIds",
+                    "rules"
                   ],
                   "additionalProperties": false
                 },
@@ -260942,7 +261214,7 @@
                 }
               ]
             },
-            "description": "定义各分支的规则和办理步骤。可选未编排步骤，已编排步骤须在分流点之后形成一段连续主线，各支互不重复。两路数值分支的第二支可用 otherwise 表示第一支不等式的补集；其余情况逐支提供规则。",
+            "description": "在主线或已有分支的普通步骤上分流。同一应用内可选择未编排步骤或分流点后同一分支内连续的步骤。单条件用 rule，组合条件用 rules 和 match（all 或 any）。所有显式规则都未命中时直接汇合，继续执行后续步骤。otherwise 仅用于单个数值不等式的另一侧。跨步骤字段与人员范围从 gateway context 选择。",
             "minItems": 2,
             "maxItems": 200,
             "examples": [
@@ -260999,6 +261271,37 @@
                   },
                   "stepIds": []
                 }
+              ],
+              [
+                {
+                  "stepIds": [
+                    "202"
+                  ],
+                  "rules": [
+                    {
+                      "fieldId": "302",
+                      "sourceStepId": "200",
+                      "operator": "gt",
+                      "value": 5000
+                    },
+                    {
+                      "subject": "creator",
+                      "departmentIds": [
+                        "10"
+                      ]
+                    }
+                  ],
+                  "match": "all"
+                },
+                {
+                  "stepIds": [],
+                  "rule": {
+                    "fieldId": "302",
+                    "sourceStepId": "200",
+                    "operator": "lte",
+                    "value": 5000
+                  }
+                }
               ]
             ],
             "allOf": [
@@ -261019,6 +261322,9 @@
                       ],
                       "properties": {
                         "rule": {
+                          "required": [
+                            "operator"
+                          ],
                           "properties": {
                             "operator": {
                               "enum": [
@@ -261089,101 +261395,75 @@
           "branches": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "conditionId": {
-                  "type": "string",
-                  "pattern": "^[1-9][0-9]*$"
-                },
-                "stepIds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^[1-9][0-9]*$"
-                  },
-                  "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
-                  "uniqueItems": true
-                },
-                "rule": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "fieldId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]*$",
-                          "description": "当前分流步骤可用于数值比较的表单字段 ID，由 configuration inspect 发现。"
-                        },
-                        "operator": {
-                          "enum": [
-                            "gt",
-                            "gte",
-                            "lt",
-                            "lte",
-                            "eq"
-                          ],
-                          "description": "依次为大于、大于等于、小于、小于等于、等于。"
-                        },
-                        "value": {
-                          "type": "number",
-                          "description": "比较阈值。"
-                        }
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
                       },
-                      "required": [
-                        "fieldId",
-                        "operator",
-                        "value"
-                      ],
-                      "additionalProperties": false
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
                     },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "fieldId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]*$",
-                          "description": "分流步骤表单中的选择或下拉菜单字段 ID。"
-                        },
-                        "operator": {
-                          "const": "anyOf"
-                        },
-                        "options": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "description": "匹配任意一项，使用该字段内的唯一选项名、ID 或存储值。",
-                          "uniqueItems": true,
-                          "minItems": 1
-                        },
-                        "fieldType": {
-                          "enum": [
-                            "Selector",
-                            "Menu"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "fieldId",
-                        "operator",
-                        "options"
-                      ],
-                      "additionalProperties": false
+                    "conditionId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "rule": {
+                      "$ref": "#/$defs/rule"
                     }
-                  ]
+                  },
+                  "required": [
+                    "stepIds",
+                    "conditionId",
+                    "rule"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
+                    },
+                    "conditionId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/rule"
+                      },
+                      "minItems": 1,
+                      "maxItems": 200
+                    },
+                    "match": {
+                      "enum": [
+                        "all",
+                        "any"
+                      ],
+                      "default": "all"
+                    }
+                  },
+                  "required": [
+                    "stepIds",
+                    "conditionId",
+                    "rules"
+                  ],
+                  "additionalProperties": false
                 }
-              },
-              "required": [
-                "conditionId",
-                "stepIds",
-                "rule"
-              ],
-              "additionalProperties": false
-            },
-            "description": "读回的分支，选项条件返回规范化的存储值。",
-            "minItems": 2,
-            "maxItems": 200
+              ]
+            }
           },
           "arrangementVersion": {
             "type": "string",
@@ -261201,7 +261481,193 @@
           "arrangementVersion",
           "verified"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "$defs": {
+          "rule": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "enum": [
+                      "gt",
+                      "gte",
+                      "lt",
+                      "lte",
+                      "eq"
+                    ]
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "fieldType": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "between"
+                  },
+                  "value": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "包含上下界，按从小到大给两个整数。"
+                  },
+                  "fieldType": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "anyOf"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1
+                  },
+                  "fieldType": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "enum": [
+                      "creator",
+                      "executor"
+                    ],
+                    "description": "匹配流程发起人或本步骤执行人。成员、部门、小组之间取任一匹配。"
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "departmentIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "subject"
+                ],
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "userIds"
+                    ],
+                    "properties": {
+                      "userIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "departmentIds"
+                    ],
+                    "properties": {
+                      "departmentIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "groupIds"
+                    ],
+                    "properties": {
+                      "groupIds": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
       "steps": [
         {
@@ -261271,6 +261737,36 @@
           "description": "逐条填写条件规则并读回核对。"
         },
         {
+          "id": "departments",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "读取当前组织目录。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "读取流程成员范围，服务可能初始化应用。",
+          "input": {}
+        },
+        {
+          "id": "staffGroups",
+          "operationId": "rsq.9c8210519784",
+          "description": "读取可选小组。",
+          "input": {}
+        },
+        {
+          "id": "conditionMode",
+          "operationId": "rsq.d24781459226",
+          "description": "保存网页分支条件的全部或任一匹配方式。",
+          "input": {}
+        },
+        {
+          "id": "sourceField",
+          "operationId": "rsq.e85742ca9e05",
+          "description": "选择前序步骤字段，按来源绑定到本分支。",
+          "input": {}
+        },
+        {
           "id": "deploy",
           "operationId": "rsq.workflow-arrangement-save-actions",
           "input": {},
@@ -261308,11 +261804,12 @@
         "workflow configuration graph inspect",
         "workflow configuration graph apply",
         "workflow configuration inspect",
-        "workflow step insert"
+        "workflow step insert",
+        "workflow configuration gateway context"
       ],
       "prerequisites": [
-        "先定义表单和普通步骤，选择分流前步骤表单中的数字、选择或下拉菜单字段。用 graph inspect 读取步骤、连线和当前编排版本。",
-        "当前账号需具备目标流程的配置权限。"
+        "先用 workflow configuration gateway context 选普通步骤及可用的本步或前序字段、成员、部门和小组，并取得当前编排版本。",
+        "当前账号须具备该流程的配置权限。"
       ],
       "recovery": "发生中断时先核对返回的步骤、已知条件 ID 和最新编排。全部条件 ID 已获得时可用同一会话的 resumeToken 恢复原输入；分配结果未知时不要再次发起创建。"
     },
@@ -261329,7 +261826,7 @@
         "feishu",
         "wps"
       ],
-      "description": "为普通步骤创建排他或兼容网关，用表单数字或选项设置分支规则，部署分流、汇合、条件与动作并读回。",
+      "description": "创建排他或包容网关，支持主线及已有分支内的嵌套、多个条件全部或任一满足、前序步骤字段和人员范围；部署后读回规则与办理路线。",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -261379,72 +261876,46 @@
                       "uniqueItems": true
                     },
                     "rule": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "当前分流步骤可用于数值比较的表单字段 ID，由 configuration inspect 发现。"
-                            },
-                            "operator": {
-                              "enum": [
-                                "gt",
-                                "gte",
-                                "lt",
-                                "lte",
-                                "eq"
-                              ],
-                              "description": "依次为大于、大于等于、小于、小于等于、等于。"
-                            },
-                            "value": {
-                              "type": "number",
-                              "description": "比较阈值。"
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "value"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "分流步骤表单中的选择或下拉菜单字段 ID。"
-                            },
-                            "operator": {
-                              "const": "anyOf"
-                            },
-                            "options": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "description": "匹配任意一项，使用该字段内的唯一选项名、ID 或存储值。",
-                              "uniqueItems": true,
-                              "minItems": 1
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "options"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
+                      "$ref": "#/$defs/rule"
                     }
                   },
                   "required": [
                     "stepIds",
                     "rule"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/rule"
+                      },
+                      "minItems": 1,
+                      "maxItems": 200
+                    },
+                    "match": {
+                      "enum": [
+                        "all",
+                        "any"
+                      ],
+                      "default": "all"
+                    }
+                  },
+                  "required": [
+                    "stepIds",
+                    "rules"
                   ],
                   "additionalProperties": false
                 },
@@ -261472,7 +261943,7 @@
                 }
               ]
             },
-            "description": "定义各分支的规则和办理步骤。可选未编排步骤，已编排步骤须在分流点之后形成一段连续主线，各支互不重复。两路数值分支的第二支可用 otherwise 表示第一支不等式的补集；其余情况逐支提供规则。",
+            "description": "在主线或已有分支的普通步骤上分流。同一应用内可选择未编排步骤或分流点后同一分支内连续的步骤。单条件用 rule，组合条件用 rules 和 match（all 或 any）。所有显式规则都未命中时直接汇合，继续执行后续步骤。otherwise 仅用于单个数值不等式的另一侧。跨步骤字段与人员范围从 gateway context 选择。",
             "minItems": 2,
             "maxItems": 200,
             "examples": [
@@ -261529,6 +262000,37 @@
                   },
                   "stepIds": []
                 }
+              ],
+              [
+                {
+                  "stepIds": [
+                    "202"
+                  ],
+                  "rules": [
+                    {
+                      "fieldId": "302",
+                      "sourceStepId": "200",
+                      "operator": "gt",
+                      "value": 5000
+                    },
+                    {
+                      "subject": "creator",
+                      "departmentIds": [
+                        "10"
+                      ]
+                    }
+                  ],
+                  "match": "all"
+                },
+                {
+                  "stepIds": [],
+                  "rule": {
+                    "fieldId": "302",
+                    "sourceStepId": "200",
+                    "operator": "lte",
+                    "value": 5000
+                  }
+                }
               ]
             ],
             "allOf": [
@@ -261549,6 +262051,9 @@
                       ],
                       "properties": {
                         "rule": {
+                          "required": [
+                            "operator"
+                          ],
                           "properties": {
                             "operator": {
                               "enum": [
@@ -261597,7 +262102,184 @@
           "stepId",
           "branches"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "$defs": {
+          "rule": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "enum": [
+                      "gt",
+                      "gte",
+                      "lt",
+                      "lte",
+                      "eq"
+                    ]
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "between"
+                  },
+                  "value": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "包含上下界，按从小到大给两个整数。"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "anyOf"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "enum": [
+                      "creator",
+                      "executor"
+                    ],
+                    "description": "匹配流程发起人或本步骤执行人。成员、部门、小组之间取任一匹配。"
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "departmentIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "subject"
+                ],
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "userIds"
+                    ],
+                    "properties": {
+                      "userIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "departmentIds"
+                    ],
+                    "properties": {
+                      "departmentIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "groupIds"
+                    ],
+                    "properties": {
+                      "groupIds": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
       "parameters": [
         {
@@ -261669,72 +262351,46 @@
                       "uniqueItems": true
                     },
                     "rule": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "当前分流步骤可用于数值比较的表单字段 ID，由 configuration inspect 发现。"
-                            },
-                            "operator": {
-                              "enum": [
-                                "gt",
-                                "gte",
-                                "lt",
-                                "lte",
-                                "eq"
-                              ],
-                              "description": "依次为大于、大于等于、小于、小于等于、等于。"
-                            },
-                            "value": {
-                              "type": "number",
-                              "description": "比较阈值。"
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "value"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "fieldId": {
-                              "type": "string",
-                              "pattern": "^[1-9][0-9]*$",
-                              "description": "分流步骤表单中的选择或下拉菜单字段 ID。"
-                            },
-                            "operator": {
-                              "const": "anyOf"
-                            },
-                            "options": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "description": "匹配任意一项，使用该字段内的唯一选项名、ID 或存储值。",
-                              "uniqueItems": true,
-                              "minItems": 1
-                            }
-                          },
-                          "required": [
-                            "fieldId",
-                            "operator",
-                            "options"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
+                      "$ref": "#/$defs/rule"
                     }
                   },
                   "required": [
                     "stepIds",
                     "rule"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/rule"
+                      },
+                      "minItems": 1,
+                      "maxItems": 200
+                    },
+                    "match": {
+                      "enum": [
+                        "all",
+                        "any"
+                      ],
+                      "default": "all"
+                    }
+                  },
+                  "required": [
+                    "stepIds",
+                    "rules"
                   ],
                   "additionalProperties": false
                 },
@@ -261762,7 +262418,7 @@
                 }
               ]
             },
-            "description": "定义各分支的规则和办理步骤。可选未编排步骤，已编排步骤须在分流点之后形成一段连续主线，各支互不重复。两路数值分支的第二支可用 otherwise 表示第一支不等式的补集；其余情况逐支提供规则。",
+            "description": "在主线或已有分支的普通步骤上分流。同一应用内可选择未编排步骤或分流点后同一分支内连续的步骤。单条件用 rule，组合条件用 rules 和 match（all 或 any）。所有显式规则都未命中时直接汇合，继续执行后续步骤。otherwise 仅用于单个数值不等式的另一侧。跨步骤字段与人员范围从 gateway context 选择。",
             "minItems": 2,
             "maxItems": 200,
             "examples": [
@@ -261819,6 +262475,37 @@
                   },
                   "stepIds": []
                 }
+              ],
+              [
+                {
+                  "stepIds": [
+                    "202"
+                  ],
+                  "rules": [
+                    {
+                      "fieldId": "302",
+                      "sourceStepId": "200",
+                      "operator": "gt",
+                      "value": 5000
+                    },
+                    {
+                      "subject": "creator",
+                      "departmentIds": [
+                        "10"
+                      ]
+                    }
+                  ],
+                  "match": "all"
+                },
+                {
+                  "stepIds": [],
+                  "rule": {
+                    "fieldId": "302",
+                    "sourceStepId": "200",
+                    "operator": "lte",
+                    "value": 5000
+                  }
+                }
               ]
             ],
             "allOf": [
@@ -261839,6 +262526,9 @@
                       ],
                       "properties": {
                         "rule": {
+                          "required": [
+                            "operator"
+                          ],
                           "properties": {
                             "operator": {
                               "enum": [
@@ -261914,101 +262604,75 @@
           "branches": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "conditionId": {
-                  "type": "string",
-                  "pattern": "^[1-9][0-9]*$"
-                },
-                "stepIds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^[1-9][0-9]*$"
-                  },
-                  "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
-                  "uniqueItems": true
-                },
-                "rule": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "fieldId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]*$",
-                          "description": "当前分流步骤可用于数值比较的表单字段 ID，由 configuration inspect 发现。"
-                        },
-                        "operator": {
-                          "enum": [
-                            "gt",
-                            "gte",
-                            "lt",
-                            "lte",
-                            "eq"
-                          ],
-                          "description": "依次为大于、大于等于、小于、小于等于、等于。"
-                        },
-                        "value": {
-                          "type": "number",
-                          "description": "比较阈值。"
-                        }
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
                       },
-                      "required": [
-                        "fieldId",
-                        "operator",
-                        "value"
-                      ],
-                      "additionalProperties": false
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
                     },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "fieldId": {
-                          "type": "string",
-                          "pattern": "^[1-9][0-9]*$",
-                          "description": "分流步骤表单中的选择或下拉菜单字段 ID。"
-                        },
-                        "operator": {
-                          "const": "anyOf"
-                        },
-                        "options": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "description": "匹配任意一项，使用该字段内的唯一选项名、ID 或存储值。",
-                          "uniqueItems": true,
-                          "minItems": 1
-                        },
-                        "fieldType": {
-                          "enum": [
-                            "Selector",
-                            "Menu"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "fieldId",
-                        "operator",
-                        "options"
-                      ],
-                      "additionalProperties": false
+                    "conditionId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "rule": {
+                      "$ref": "#/$defs/rule"
                     }
-                  ]
+                  },
+                  "required": [
+                    "stepIds",
+                    "conditionId",
+                    "rule"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "stepIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "description": "该分支的普通步骤定义 ID，按实际办理次序排列。空数组表示此分支直接汇合。",
+                      "uniqueItems": true
+                    },
+                    "conditionId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/rule"
+                      },
+                      "minItems": 1,
+                      "maxItems": 200
+                    },
+                    "match": {
+                      "enum": [
+                        "all",
+                        "any"
+                      ],
+                      "default": "all"
+                    }
+                  },
+                  "required": [
+                    "stepIds",
+                    "conditionId",
+                    "rules"
+                  ],
+                  "additionalProperties": false
                 }
-              },
-              "required": [
-                "conditionId",
-                "stepIds",
-                "rule"
-              ],
-              "additionalProperties": false
-            },
-            "description": "读回的分支，选项条件返回规范化的存储值。",
-            "minItems": 2,
-            "maxItems": 200
+              ]
+            }
           },
           "arrangementVersion": {
             "type": "string",
@@ -262027,7 +262691,193 @@
           "arrangementVersion",
           "verified"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "$defs": {
+          "rule": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "enum": [
+                      "gt",
+                      "gte",
+                      "lt",
+                      "lte",
+                      "eq"
+                    ]
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "fieldType": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "between"
+                  },
+                  "value": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "包含上下界，按从小到大给两个整数。"
+                  },
+                  "fieldType": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "fieldId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "由 gateway context 的 sources[].fields 取得字段 ID。"
+                  },
+                  "sourceStepId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "使用前序步骤字段时填该步骤定义 ID，省略时使用当前步骤。"
+                  },
+                  "operator": {
+                    "const": "anyOf"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1
+                  },
+                  "fieldType": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fieldId",
+                  "operator",
+                  "options"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "enum": [
+                      "creator",
+                      "executor"
+                    ],
+                    "description": "匹配流程发起人或本步骤执行人。成员、部门、小组之间取任一匹配。"
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "departmentIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "subject"
+                ],
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "userIds"
+                    ],
+                    "properties": {
+                      "userIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "departmentIds"
+                    ],
+                    "properties": {
+                      "departmentIds": {
+                        "minItems": 1
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "groupIds"
+                    ],
+                    "properties": {
+                      "groupIds": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
       },
       "steps": [
         {
@@ -262109,6 +262959,36 @@
           "description": "逐条填写条件规则并读回核对。"
         },
         {
+          "id": "departments",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "读取当前组织目录。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "读取流程成员范围，服务可能初始化应用。",
+          "input": {}
+        },
+        {
+          "id": "staffGroups",
+          "operationId": "rsq.9c8210519784",
+          "description": "读取可选小组。",
+          "input": {}
+        },
+        {
+          "id": "conditionMode",
+          "operationId": "rsq.d24781459226",
+          "description": "保存网页分支条件的全部或任一匹配方式。",
+          "input": {}
+        },
+        {
+          "id": "sourceField",
+          "operationId": "rsq.e85742ca9e05",
+          "description": "选择前序步骤字段，按来源绑定到本分支。",
+          "input": {}
+        },
+        {
           "id": "deploy",
           "operationId": "rsq.workflow-arrangement-save-actions",
           "input": {},
@@ -262146,11 +263026,12 @@
         "project workflow configuration graph inspect",
         "project workflow configuration graph apply",
         "project workflow configuration inspect",
-        "project workflow step insert"
+        "project workflow step insert",
+        "project workflow configuration gateway context"
       ],
       "prerequisites": [
-        "先定义表单和普通步骤，选择分流前步骤表单中的数字、选择或下拉菜单字段。用 graph inspect 读取步骤、连线和当前编排版本。",
-        "当前账号需具备目标流程的配置权限。"
+        "先用 project workflow configuration gateway context 选普通步骤及可用的本步或前序字段、成员、部门和小组，并取得当前编排版本。",
+        "当前账号须具备该流程的配置权限。"
       ],
       "recovery": "发生中断时先核对返回的步骤、已知条件 ID 和最新编排。全部条件 ID 已获得时可用同一会话的 resumeToken 恢复原输入；分配结果未知时不要再次发起创建。",
       "usageProject": true
@@ -263326,6 +264207,2015 @@
       "prerequisites": [
         "用 graph inspect 选择实际可编辑连线。"
       ],
+      "usageProject": true
+    },
+    {
+      "id": "closure.arms.workflow.configuration.gateway.context",
+      "command": "workflow configuration gateway context",
+      "executor": "arms-usage",
+      "usageAction": "workflow-gateway-context",
+      "effect": "write",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "description": "列出分流步骤、本步及上游可选字段、候选成员/部门/小组和编排版本；涉及成员范围服务的首次初始化。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "当前标准流程应用 ID。"
+          },
+          "stepId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "分流前的普通步骤定义 ID，来自 configuration graph inspect。"
+          }
+        },
+        "required": [
+          "applicationId",
+          "stepId"
+        ],
+        "additionalProperties": false
+      },
+      "parameters": [
+        {
+          "name": "applicationId",
+          "option": "application-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "当前标准流程应用 ID。"
+          }
+        },
+        {
+          "name": "stepId",
+          "option": "step-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "分流前的普通步骤定义 ID，来自 configuration graph inspect。"
+          }
+        }
+      ],
+      "resultSchema": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "当前标准流程应用 ID。"
+          },
+          "stepId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "分流前的普通步骤定义 ID，来自 configuration graph inspect。"
+          },
+          "arrangementVersion": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stepId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fieldId": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "integer"
+                      },
+                      "operators": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]*$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "fieldId",
+                      "name",
+                      "type",
+                      "operators"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "stepId",
+                "name",
+                "fields"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "match": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relatedCommands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "applicationId",
+          "stepId",
+          "arrangementVersion",
+          "sources",
+          "users",
+          "departments",
+          "groups",
+          "subjects",
+          "match",
+          "relatedCommands"
+        ],
+        "additionalProperties": false
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "operationId": "rsq.d04c7521598b",
+          "input": {},
+          "description": "核对远端身份和当前公司。"
+        },
+        {
+          "id": "application",
+          "operationId": "rsq.38741e60b872",
+          "input": {},
+          "description": "检查目标为标准流程且具备配置权限。"
+        },
+        {
+          "id": "forms",
+          "operationId": "rsq.003a9e022a92",
+          "input": {},
+          "description": "读取当前应用的表单。"
+        },
+        {
+          "id": "fields",
+          "operationId": "rsq.35f901010b2f",
+          "input": {},
+          "description": "核对表单字段类型与归属。"
+        },
+        {
+          "id": "steps",
+          "operationId": "rsq.c840bc10f2ec",
+          "input": {},
+          "description": "检查分流步骤和分支步骤。"
+        },
+        {
+          "id": "arrangement",
+          "operationId": "rsq.454107c9cfc9",
+          "input": {},
+          "description": "读图并核对 expectedArrangement。"
+        },
+        {
+          "id": "departments",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "读取当前组织目录。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "读取流程成员范围，服务可能初始化应用。",
+          "input": {}
+        },
+        {
+          "id": "staffGroups",
+          "operationId": "rsq.9c8210519784",
+          "description": "读取可选小组。",
+          "input": {}
+        }
+      ],
+      "output": {},
+      "capabilities": [
+        "workflow/definition"
+      ],
+      "examples": [
+        "rsq schema \"workflow configuration gateway context\"",
+        "rsq workflow configuration gateway context --application-id 101 --step-id 201"
+      ],
+      "relatedCommands": [
+        "workflow configuration gateway create",
+        "workflow configuration graph inspect"
+      ],
+      "prerequisites": [
+        "从 configuration inspect 和 configuration graph inspect 取得应用、已编排的普通步骤及其定义 ID。"
+      ]
+    },
+    {
+      "id": "closure.arms.project.workflow.configuration.gateway.context",
+      "command": "project workflow configuration gateway context",
+      "executor": "arms-usage",
+      "usageAction": "workflow-gateway-context",
+      "effect": "write",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "description": "列出分流步骤、本步及上游可选字段、候选成员/部门/小组和编排版本；涉及成员范围服务的首次初始化。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "普通项目 ID，由 project list 或项目链接取得。"
+          },
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "当前标准流程应用 ID。"
+          },
+          "stepId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "分流前的普通步骤定义 ID，来自 configuration graph inspect。"
+          }
+        },
+        "required": [
+          "projectId",
+          "applicationId",
+          "stepId"
+        ],
+        "additionalProperties": false
+      },
+      "parameters": [
+        {
+          "name": "projectId",
+          "option": "project-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "普通项目 ID，由 project list 或项目链接取得。"
+          }
+        },
+        {
+          "name": "applicationId",
+          "option": "application-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "当前标准流程应用 ID。"
+          }
+        },
+        {
+          "name": "stepId",
+          "option": "step-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "分流前的普通步骤定义 ID，来自 configuration graph inspect。"
+          }
+        }
+      ],
+      "resultSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "普通项目 ID，由 project list 或项目链接取得。"
+          },
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "当前标准流程应用 ID。"
+          },
+          "stepId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "分流前的普通步骤定义 ID，来自 configuration graph inspect。"
+          },
+          "arrangementVersion": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stepId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fieldId": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "integer"
+                      },
+                      "operators": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]*$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "fieldId",
+                      "name",
+                      "type",
+                      "operators"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "stepId",
+                "name",
+                "fields"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "match": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relatedCommands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "projectId",
+          "applicationId",
+          "stepId",
+          "arrangementVersion",
+          "sources",
+          "users",
+          "departments",
+          "groups",
+          "subjects",
+          "match",
+          "relatedCommands"
+        ],
+        "additionalProperties": false
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "operationId": "rsq.d04c7521598b",
+          "input": {},
+          "description": "核对远端身份和当前公司。"
+        },
+        {
+          "id": "project",
+          "operationId": "rsq.project-workflow-cover",
+          "input": {},
+          "description": "核对当前账号可见的普通项目。"
+        },
+        {
+          "id": "modules",
+          "operationId": "rsq.0049502086e1",
+          "input": {},
+          "description": "核对目标应用对应的项目模块。"
+        },
+        {
+          "id": "application",
+          "operationId": "rsq.38741e60b872",
+          "input": {},
+          "description": "检查目标为标准流程且具备配置权限。"
+        },
+        {
+          "id": "forms",
+          "operationId": "rsq.003a9e022a92",
+          "input": {},
+          "description": "读取当前应用的表单。"
+        },
+        {
+          "id": "fields",
+          "operationId": "rsq.35f901010b2f",
+          "input": {},
+          "description": "核对表单字段类型与归属。"
+        },
+        {
+          "id": "steps",
+          "operationId": "rsq.c840bc10f2ec",
+          "input": {},
+          "description": "检查分流步骤和分支步骤。"
+        },
+        {
+          "id": "arrangement",
+          "operationId": "rsq.454107c9cfc9",
+          "input": {},
+          "description": "读图并核对 expectedArrangement。"
+        },
+        {
+          "id": "departments",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "读取当前组织目录。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "读取流程成员范围，服务可能初始化应用。",
+          "input": {}
+        },
+        {
+          "id": "staffGroups",
+          "operationId": "rsq.9c8210519784",
+          "description": "读取可选小组。",
+          "input": {}
+        }
+      ],
+      "output": {},
+      "capabilities": [
+        "project/workflow"
+      ],
+      "examples": [
+        "rsq schema \"project workflow configuration gateway context\"",
+        "rsq project workflow configuration gateway context --application-id 101 --step-id 201 --project-id 70"
+      ],
+      "relatedCommands": [
+        "project workflow configuration gateway create",
+        "project workflow configuration graph inspect"
+      ],
+      "prerequisites": [
+        "从 configuration inspect 和 configuration graph inspect 取得应用、已编排的普通步骤及其定义 ID。"
+      ],
+      "usageProject": true
+    },
+    {
+      "id": "closure.arms.workflow.instance.free.context",
+      "command": "workflow instance free context",
+      "executor": "arms-usage",
+      "usageAction": "workflow-free-context",
+      "effect": "write",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "description": "列出自由模式应用可选择的步骤、自选角色与当前账号可分配的人员。 相关服务在首次读取时可能初始化应用。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          }
+        },
+        "required": [
+          "applicationId"
+        ],
+        "additionalProperties": false
+      },
+      "parameters": [
+        {
+          "name": "applicationId",
+          "option": "application-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          }
+        }
+      ],
+      "resultSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "standalone"
+              },
+              "applicationId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "kind",
+              "applicationId"
+            ],
+            "additionalProperties": false
+          },
+          "applicationName": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "defaultUserIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  }
+                },
+                "lockedUserIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  }
+                },
+                "limitedMembers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "roleId",
+                "name",
+                "defaultUserIds",
+                "lockedUserIds",
+                "limitedMembers"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "visibleMembers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "startCommand": {
+            "const": "workflow instance free start"
+          }
+        },
+        "required": [
+          "scope",
+          "applicationName",
+          "steps",
+          "roles",
+          "visibleMembers",
+          "startCommand"
+        ],
+        "additionalProperties": false
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "operationId": "rsq.d04c7521598b",
+          "description": "核对当前用户与组织。",
+          "input": {}
+        },
+        {
+          "id": "standaloneApplications",
+          "operationId": "rsq.471c5e192b8d",
+          "description": "核对独立流程应用目录。",
+          "input": {}
+        },
+        {
+          "id": "application",
+          "operationId": "rsq.38741e60b872",
+          "description": "核对自由模式、应用及发起权限。",
+          "input": {}
+        },
+        {
+          "id": "stepChoices",
+          "operationId": "rsq.c32e7009b4bf",
+          "description": "读取可选步骤，包括自动步骤。",
+          "input": {}
+        },
+        {
+          "id": "roleChoices",
+          "operationId": "rsq.566affb5bf6e",
+          "description": "读取发起人可选的角色、默认人员和限定范围。",
+          "input": {}
+        },
+        {
+          "id": "memberDirectory",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "角色需要时读取当前账号可见的成员。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "核对流程可用人员范围。",
+          "input": {}
+        }
+      ],
+      "output": {},
+      "capabilities": [
+        "workflow/instance"
+      ],
+      "examples": [
+        "rsq schema \"workflow instance free context\"",
+        "rsq workflow instance free context --application-id 456"
+      ],
+      "relatedCommands": [
+        "workflow instance free start",
+        "workflow instance inspect",
+        "workflow find"
+      ],
+      "prerequisites": [
+        "当前登录身份可见此自由模式应用且具备发起权限。",
+        "从自由发起上下文选择可见步骤、角色与人员；角色分配仅作用于本次实例。"
+      ],
+      "recovery": "发起返回过程超时或读回失败时，优先使用已返回的 processId 查询实例，或用 workflow find 查找名称。写请求不会自动重放。",
+      "workflowScope": "standalone"
+    },
+    {
+      "id": "closure.arms.workflow.instance.free.start",
+      "command": "workflow instance free start",
+      "executor": "arms-usage",
+      "usageAction": "workflow-free-start",
+      "effect": "destructive",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "description": "从可选步骤、角色和成员构造本次自由流程，默认按所选顺序编排，发起后核对真实实例、步骤、连线与指定的角色成员。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "本次自由流程实例的名称。"
+          },
+          "stepIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "description": "从自由发起上下文选择本次实际办理的步骤 ID；默认按此顺序串联。"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "可选。自定义本次实例从 start 到 end 的连线，端点使用上述步骤 ID。"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "userIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "roleId",
+                "userIds"
+              ],
+              "additionalProperties": false
+            },
+            "description": "可选。为上下文中的自选角色指派人员。使用 limitedMembers；该列表为空时使用 visibleMembers，并保留 lockedUserIds。省略角色沿用服务默认。"
+          }
+        },
+        "required": [
+          "applicationId",
+          "name",
+          "stepIds"
+        ],
+        "additionalProperties": false
+      },
+      "parameters": [
+        {
+          "name": "applicationId",
+          "option": "application-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          }
+        },
+        {
+          "name": "name",
+          "option": "name",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "本次自由流程实例的名称。"
+          }
+        },
+        {
+          "option": "step-ids",
+          "name": "stepIds",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "description": "从自由发起上下文选择本次实际办理的步骤 ID；默认按此顺序串联。"
+          }
+        },
+        {
+          "option": "links",
+          "name": "links",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "可选。自定义本次实例从 start 到 end 的连线，端点使用上述步骤 ID。"
+          }
+        },
+        {
+          "option": "roles",
+          "name": "roles",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "userIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "roleId",
+                "userIds"
+              ],
+              "additionalProperties": false
+            },
+            "description": "可选。为上下文中的自选角色指派人员。使用 limitedMembers；该列表为空时使用 visibleMembers，并保留 lockedUserIds。省略角色沿用服务默认。"
+          }
+        }
+      ],
+      "resultSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "standalone"
+              },
+              "applicationId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "kind",
+              "applicationId"
+            ],
+            "additionalProperties": false
+          },
+          "processId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stepIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "description": "从自由发起上下文选择本次实际办理的步骤 ID；默认按此顺序串联。"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "可选。自定义本次实例从 start 到 end 的连线，端点使用上述步骤 ID。"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "userIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "roleId",
+                "userIds"
+              ],
+              "additionalProperties": false
+            },
+            "description": "可选。为上下文中的自选角色指派人员。使用 limitedMembers；该列表为空时使用 visibleMembers，并保留 lockedUserIds。省略角色沿用服务默认。"
+          },
+          "verified": {
+            "const": true
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "const": "workflow instance inspect"
+              },
+              "processId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "command",
+              "processId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "scope",
+          "processId",
+          "name",
+          "stepIds",
+          "links",
+          "roles",
+          "verified",
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "operationId": "rsq.d04c7521598b",
+          "description": "核对当前用户与组织。",
+          "input": {}
+        },
+        {
+          "id": "standaloneApplications",
+          "operationId": "rsq.471c5e192b8d",
+          "description": "核对独立流程应用目录。",
+          "input": {}
+        },
+        {
+          "id": "application",
+          "operationId": "rsq.38741e60b872",
+          "description": "核对自由模式、应用及发起权限。",
+          "input": {}
+        },
+        {
+          "id": "stepChoices",
+          "operationId": "rsq.c32e7009b4bf",
+          "description": "读取可选步骤，包括自动步骤。",
+          "input": {}
+        },
+        {
+          "id": "roleChoices",
+          "operationId": "rsq.566affb5bf6e",
+          "description": "读取发起人可选的角色、默认人员和限定范围。",
+          "input": {}
+        },
+        {
+          "id": "memberDirectory",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "角色需要时读取当前账号可见的成员。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "核对流程可用人员范围。",
+          "input": {}
+        },
+        {
+          "id": "initializeSelection",
+          "operationId": "rsq.454107c9cfc9",
+          "description": "按所选步骤读取自由编排草图及重复、自动步骤标志。",
+          "input": {}
+        },
+        {
+          "id": "pendingListeners",
+          "operationId": "rsq.workflow-arrangement-listeners",
+          "description": "检查服务端可见的临时动作，发现草稿时停止发起。",
+          "input": {}
+        },
+        {
+          "id": "startFreeInstance",
+          "operationId": "rsq.61113a72f884",
+          "description": "一次性提交本次自由编排、步骤及角色成员。",
+          "input": {}
+        },
+        {
+          "id": "visibleProcess",
+          "operationId": "rsq.ac5f2bf25fad",
+          "description": "独立核对实例所属应用、名称和每个所选步骤。",
+          "input": {}
+        },
+        {
+          "id": "verifyInstanceDiagram",
+          "operationId": "rsq.107d35740f48",
+          "description": "读取已保存的实例图，核对实际步骤和连线。",
+          "input": {}
+        },
+        {
+          "id": "verifyRoleAssignments",
+          "operationId": "rsq.b1988b5fb7f3",
+          "description": "独立核对显式指定角色的实际成员。",
+          "input": {}
+        }
+      ],
+      "output": {},
+      "capabilities": [
+        "workflow/instance"
+      ],
+      "examples": [
+        "rsq schema \"workflow instance free start\"",
+        "rsq workflow instance free start --input free.json --dry-run",
+        "rsq workflow instance free start --input free.json --yes"
+      ],
+      "relatedCommands": [
+        "workflow instance free context",
+        "workflow instance inspect",
+        "workflow find"
+      ],
+      "prerequisites": [
+        "当前登录身份可见此自由模式应用且具备发起权限。",
+        "从自由发起上下文选择可见步骤、角色与人员；角色分配仅作用于本次实例。",
+        "避免与其他网页或终端同时编排同一应用。发起会清理应用的临时条件和动作，服务端只返回部分草稿。"
+      ],
+      "recovery": "发起返回过程超时或读回失败时，优先使用已返回的 processId 查询实例，或用 workflow find 查找名称。写请求不会自动重放。",
+      "workflowScope": "standalone"
+    },
+    {
+      "id": "closure.arms.project.workflow.instance.free.context",
+      "command": "project workflow instance free context",
+      "executor": "arms-usage",
+      "usageAction": "workflow-free-context",
+      "effect": "write",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "description": "列出自由模式应用可选择的步骤、自选角色与当前账号可分配的人员。 相关服务在首次读取时可能初始化应用。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "普通项目 ID，从 project list 获取。"
+          },
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          }
+        },
+        "required": [
+          "projectId",
+          "applicationId"
+        ],
+        "additionalProperties": false
+      },
+      "parameters": [
+        {
+          "name": "projectId",
+          "option": "project-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "普通项目 ID，从 project list 获取。"
+          }
+        },
+        {
+          "name": "applicationId",
+          "option": "application-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          }
+        }
+      ],
+      "resultSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "project"
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "applicationId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "kind",
+              "projectId",
+              "applicationId"
+            ],
+            "additionalProperties": false
+          },
+          "applicationName": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "defaultUserIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  }
+                },
+                "lockedUserIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  }
+                },
+                "limitedMembers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "roleId",
+                "name",
+                "defaultUserIds",
+                "lockedUserIds",
+                "limitedMembers"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "visibleMembers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "startCommand": {
+            "const": "project workflow instance free start"
+          }
+        },
+        "required": [
+          "scope",
+          "applicationName",
+          "steps",
+          "roles",
+          "visibleMembers",
+          "startCommand"
+        ],
+        "additionalProperties": false
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "operationId": "rsq.d04c7521598b",
+          "description": "核对当前用户与组织。",
+          "input": {}
+        },
+        {
+          "id": "project",
+          "operationId": "rsq.project-workflow-cover",
+          "description": "核对项目可见性。",
+          "input": {}
+        },
+        {
+          "id": "modules",
+          "operationId": "rsq.0049502086e1",
+          "description": "验证流程模块归属。",
+          "input": {}
+        },
+        {
+          "id": "application",
+          "operationId": "rsq.38741e60b872",
+          "description": "核对自由模式、应用及发起权限。",
+          "input": {}
+        },
+        {
+          "id": "stepChoices",
+          "operationId": "rsq.c32e7009b4bf",
+          "description": "读取可选步骤，包括自动步骤。",
+          "input": {}
+        },
+        {
+          "id": "roleChoices",
+          "operationId": "rsq.566affb5bf6e",
+          "description": "读取发起人可选的角色、默认人员和限定范围。",
+          "input": {}
+        },
+        {
+          "id": "memberDirectory",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "角色需要时读取当前账号可见的成员。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "核对流程可用人员范围。",
+          "input": {}
+        }
+      ],
+      "output": {},
+      "capabilities": [
+        "project/workflow"
+      ],
+      "examples": [
+        "rsq schema \"project workflow instance free context\"",
+        "rsq project workflow instance free context --project-id 123 --application-id 456"
+      ],
+      "relatedCommands": [
+        "project workflow instance free start",
+        "project workflow instance inspect",
+        "workflow find"
+      ],
+      "prerequisites": [
+        "当前登录身份可见此自由模式应用且具备发起权限。",
+        "从自由发起上下文选择可见步骤、角色与人员；角色分配仅作用于本次实例。"
+      ],
+      "recovery": "发起返回过程超时或读回失败时，优先使用已返回的 processId 查询实例，或用 workflow find 查找名称。写请求不会自动重放。",
+      "usageProject": true
+    },
+    {
+      "id": "closure.arms.project.workflow.instance.free.start",
+      "command": "project workflow instance free start",
+      "executor": "arms-usage",
+      "usageAction": "workflow-free-start",
+      "effect": "destructive",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "description": "从可选步骤、角色和成员构造本次自由流程，默认按所选顺序编排，发起后核对真实实例、步骤、连线与指定的角色成员。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "普通项目 ID，从 project list 获取。"
+          },
+          "applicationId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "本次自由流程实例的名称。"
+          },
+          "stepIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "description": "从自由发起上下文选择本次实际办理的步骤 ID；默认按此顺序串联。"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "可选。自定义本次实例从 start 到 end 的连线，端点使用上述步骤 ID。"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "userIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "roleId",
+                "userIds"
+              ],
+              "additionalProperties": false
+            },
+            "description": "可选。为上下文中的自选角色指派人员。使用 limitedMembers；该列表为空时使用 visibleMembers，并保留 lockedUserIds。省略角色沿用服务默认。"
+          }
+        },
+        "required": [
+          "projectId",
+          "applicationId",
+          "name",
+          "stepIds"
+        ],
+        "additionalProperties": false
+      },
+      "parameters": [
+        {
+          "name": "projectId",
+          "option": "project-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "普通项目 ID，从 project list 获取。"
+          }
+        },
+        {
+          "name": "applicationId",
+          "option": "application-id",
+          "schema": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "由 workflow find 或项目流程模块目录获取的自由模式应用 ID。"
+          }
+        },
+        {
+          "name": "name",
+          "option": "name",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "本次自由流程实例的名称。"
+          }
+        },
+        {
+          "option": "step-ids",
+          "name": "stepIds",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "description": "从自由发起上下文选择本次实际办理的步骤 ID；默认按此顺序串联。"
+          }
+        },
+        {
+          "option": "links",
+          "name": "links",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "可选。自定义本次实例从 start 到 end 的连线，端点使用上述步骤 ID。"
+          }
+        },
+        {
+          "option": "roles",
+          "name": "roles",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "userIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "roleId",
+                "userIds"
+              ],
+              "additionalProperties": false
+            },
+            "description": "可选。为上下文中的自选角色指派人员。使用 limitedMembers；该列表为空时使用 visibleMembers，并保留 lockedUserIds。省略角色沿用服务默认。"
+          }
+        }
+      ],
+      "resultSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "project"
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "applicationId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "kind",
+              "projectId",
+              "applicationId"
+            ],
+            "additionalProperties": false
+          },
+          "processId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stepIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "description": "从自由发起上下文选择本次实际办理的步骤 ID；默认按此顺序串联。"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^(?:start|end|[1-9][0-9]*)$"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "可选。自定义本次实例从 start 到 end 的连线，端点使用上述步骤 ID。"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleId": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "userIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "roleId",
+                "userIds"
+              ],
+              "additionalProperties": false
+            },
+            "description": "可选。为上下文中的自选角色指派人员。使用 limitedMembers；该列表为空时使用 visibleMembers，并保留 lockedUserIds。省略角色沿用服务默认。"
+          },
+          "verified": {
+            "const": true
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "const": "project workflow instance inspect"
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "processId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "command",
+              "projectId",
+              "processId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "scope",
+          "processId",
+          "name",
+          "stepIds",
+          "links",
+          "roles",
+          "verified",
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "steps": [
+        {
+          "id": "identity",
+          "operationId": "rsq.d04c7521598b",
+          "description": "核对当前用户与组织。",
+          "input": {}
+        },
+        {
+          "id": "project",
+          "operationId": "rsq.project-workflow-cover",
+          "description": "核对项目可见性。",
+          "input": {}
+        },
+        {
+          "id": "modules",
+          "operationId": "rsq.0049502086e1",
+          "description": "验证流程模块归属。",
+          "input": {}
+        },
+        {
+          "id": "application",
+          "operationId": "rsq.38741e60b872",
+          "description": "核对自由模式、应用及发起权限。",
+          "input": {}
+        },
+        {
+          "id": "stepChoices",
+          "operationId": "rsq.c32e7009b4bf",
+          "description": "读取可选步骤，包括自动步骤。",
+          "input": {}
+        },
+        {
+          "id": "roleChoices",
+          "operationId": "rsq.566affb5bf6e",
+          "description": "读取发起人可选的角色、默认人员和限定范围。",
+          "input": {}
+        },
+        {
+          "id": "memberDirectory",
+          "operationId": "rsq.8bc0510d9830",
+          "description": "角色需要时读取当前账号可见的成员。",
+          "input": {}
+        },
+        {
+          "id": "memberRange",
+          "operationId": "rsq.44015605b3da",
+          "description": "核对流程可用人员范围。",
+          "input": {}
+        },
+        {
+          "id": "initializeSelection",
+          "operationId": "rsq.454107c9cfc9",
+          "description": "按所选步骤读取自由编排草图及重复、自动步骤标志。",
+          "input": {}
+        },
+        {
+          "id": "pendingListeners",
+          "operationId": "rsq.workflow-arrangement-listeners",
+          "description": "检查服务端可见的临时动作，发现草稿时停止发起。",
+          "input": {}
+        },
+        {
+          "id": "startFreeInstance",
+          "operationId": "rsq.61113a72f884",
+          "description": "一次性提交本次自由编排、步骤及角色成员。",
+          "input": {}
+        },
+        {
+          "id": "visibleProcess",
+          "operationId": "rsq.ac5f2bf25fad",
+          "description": "独立核对实例所属应用、名称和每个所选步骤。",
+          "input": {}
+        },
+        {
+          "id": "verifyInstanceDiagram",
+          "operationId": "rsq.107d35740f48",
+          "description": "读取已保存的实例图，核对实际步骤和连线。",
+          "input": {}
+        },
+        {
+          "id": "verifyRoleAssignments",
+          "operationId": "rsq.b1988b5fb7f3",
+          "description": "独立核对显式指定角色的实际成员。",
+          "input": {}
+        }
+      ],
+      "output": {},
+      "capabilities": [
+        "project/workflow"
+      ],
+      "examples": [
+        "rsq schema \"project workflow instance free start\"",
+        "rsq project workflow instance free start --input free.json --dry-run",
+        "rsq project workflow instance free start --input free.json --yes"
+      ],
+      "relatedCommands": [
+        "project workflow instance free context",
+        "project workflow instance inspect",
+        "workflow find"
+      ],
+      "prerequisites": [
+        "当前登录身份可见此自由模式应用且具备发起权限。",
+        "从自由发起上下文选择可见步骤、角色与人员；角色分配仅作用于本次实例。",
+        "避免与其他网页或终端同时编排同一应用。发起会清理应用的临时条件和动作，服务端只返回部分草稿。"
+      ],
+      "recovery": "发起返回过程超时或读回失败时，优先使用已返回的 processId 查询实例，或用 workflow find 查找名称。写请求不会自动重放。",
       "usageProject": true
     }
   ]

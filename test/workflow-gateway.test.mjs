@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Builder } from 'xml2js'
-import { buildWorkflowGraph, parseWorkflowGraph, readDocument, children } from '../dist/workflow-graph.js'
+import { attrs, buildWorkflowGraph, parseWorkflowGraph, readDocument, children } from '../dist/workflow-graph.js'
 import { gatewayXml } from '../dist/workflow-gateway-graph.js'
 import { createWorkflowGateway } from '../dist/workflow-gateway.js'
 
@@ -120,6 +120,18 @@ test('allocates further branches and uses field-bound option IDs or labels, with
   assert.equal(f.data.rows[1].stepFieldList[2].value,'3')
   const graph=parseWorkflowGraph(f.data.xml)
   assert.ok(graph.edges.some(edge=>edge.from==='parallelGateway_19_702_left' && edge.to==='parallelGateway_19_702_right'))
+})
+
+test('resuming independently checks that unmatched conditions still go directly to the join', async () => {
+  const f = harness()
+  f.data.failSaveAfter = true
+  await assert.rejects(f.run({}), /acknowledgement lost/)
+  const graph = readDocument(f.data.xml)
+  const gateway = children(graph.process, 'exclusiveGateway').find(node => attrs(node).default)
+  attrs(gateway).default = 'missing-default-route'
+  f.data.xml = new Builder().buildObject(graph.xml)
+  await assert.rejects(f.run({resumeToken: f.r.resources.resumeToken}), { code: 'BUSINESS_ASSERTION_FAILED' })
+  assert.equal(f.data.creates, 1)
 })
 
 test('compares the deployed graph when equivalent namespace declarations are hoisted', () => {

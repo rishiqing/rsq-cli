@@ -51,6 +51,7 @@ test('ARMS commands are packaged executable schemas; all offline plans send zero
    input.expectedArrangement='a'.repeat(64)
    input.branches=[{stepIds:['72'],rule:{fieldId:'81',operator:'gt',value:5000}},{stepIds:['73'],otherwise:true}]
   }
+  if(item.command.endsWith('instance free start'))input.stepIds=['72','73']
   if(item.command.endsWith('configuration action context'))input.to='72'
   await runWorkflow(ctx,item,input,null,{dryRun:true,transport:f.transport})
  }
