@@ -19,6 +19,16 @@ const fileIdOption: Option = {
   schema: { type: 'string', pattern: '^[1-9][0-9]*$' }, required: true,
 }
 const definitions: Builtin[] = [
+  ...(['status', 'enable', 'disable'] as const).map(action => ({
+    command: 'telemetry ' + action, description: {
+      status: '查看 CLI 用量统计的本地选择和实际状态', enable: '开启 CLI 用量统计', disable: '关闭用量统计并清除本地队列与安装标识',
+    }[action], effect: action === 'status' ? 'read' as const : 'write' as const, localOnly: true, requiresSession: false, options: [],
+    limitations: ['默认开启，所有 profile 共用开关。DO_NOT_TRACK=1 暂停记录、补发和传递执行编号。离线命令只在本机暂存事件。'],
+    resultSchema: { type: 'object', properties: { preference: { enum: ['enabled', 'disabled', 'unset'] }, configured: { type: 'boolean' }, enabled: { type: 'boolean' }, doNotTrack: { type: 'boolean' } },
+      required: ['preference', 'configured', 'enabled', 'doNotTrack'] },
+    examples: ['rsq telemetry ' + action],
+  })),
+
   { command: 'upgrade', description: '有新版本自动升级，无更新直接结束', effect: 'write', localOnly: false, requiresSession: false, options: [
     { flags: '--check', description: '只检查更新', parameter: 'check', schema: { type: 'boolean', default: false }, presentValue: true },
     { flags: '--list', description: '列出已发布版本', parameter: 'list', schema: { type: 'boolean', default: false }, presentValue: true },

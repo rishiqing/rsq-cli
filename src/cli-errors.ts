@@ -3,7 +3,7 @@ import { RsqError } from './core.js'
 
 export type CliDiagnostic = {
   exit: number
-  error: { code: string; message: string; reason?: string; hint?: string; actions?: string[]; details?: Record<string, unknown> }
+  error: { code: string; runId?: string; message: string; reason?: string; hint?: string; actions?: string[]; details?: Record<string, unknown> }
 }
 
 export function cliDiagnostic(value: unknown, profile = 'default', command = ''): CliDiagnostic {
@@ -74,8 +74,8 @@ export function cliDiagnostic(value: unknown, profile = 'default', command = '')
 
 export function renderCliDiagnostic(diagnostic: CliDiagnostic, human: boolean): string {
   if (!human) return JSON.stringify({ error: diagnostic.error }) + '\n'
-  const { code, message, hint, actions, details } = diagnostic.error
-  return ['错误 [' + code + ']：' + message, ...(hint ? ['提示：' + hint] : []),
+  const { code, message, runId, hint, actions, details } = diagnostic.error
+  return ['错误 [' + code + ']：' + message, ...(runId ? ['运行编号：' + runId] : []), ...(hint ? ['提示：' + hint] : []),
     ...(actions?.length ? ['下一步：', ...actions.map(action => '  ' + action)] : []),
     ...(details ? ['执行信息：', JSON.stringify(details, null, 2)] : []), ''].join('\n')
 }

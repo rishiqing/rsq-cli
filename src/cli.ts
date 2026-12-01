@@ -5,25 +5,27 @@ import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline/promises'
 import { Command, CommanderError, Option } from 'commander'
 import { loginPassword, loginBrowser, openBrowser, whoami } from './auth.js'
-import { asObject, context, readJson, readStdin, RsqError, type JsonObject } from './core.js'
+import { asObject, commandNetwork, context, readJson, readStdin, RsqError, type JsonObject } from './core.js'
 import { assignField, catalog, flagValue, operationOutput, type Operation } from './operations.js'
-import { loadSession, removeSession, requireSession, saveSession, status } from './session.js'
+import { loadSession, removeSession, requireSession, saveSession, status, type Session } from './session.js'
 import { businessCoverage, businessScope, operationBusinessContext } from './business.js'
 import { mainFlowCoverage } from './main-flows.js'
 import { workflows, workflowSchema } from './workflows.js'
 import { executeOperation as runOperation, executeWorkflow as runWorkflow } from './dispatch.js'
 import { accessDescription } from './access.js'
 import { builtinCommands, configureBuiltin, globalParameters } from './builtins.js'
-import { upgradeRelease, agentSkillPath, type UpgradeOptions } from './release.js'
+import { upgradeRelease, agentSkillPath, installedVersion, type UpgradeOptions } from './release.js'
 import { cliDiagnostic } from './cli-errors.js'
 import { CliOutput, outputContract, outputFormats, type OutputFormat } from './output.js'
+import { CommandUsage, trackableCommand, usagePhase } from './command-usage.js'
+import { beginTelemetry, canTrace, recordTelemetry, setTelemetryEnabled, telemetryStatus, type TelemetryScope } from './telemetry.js'
 import { watchExports } from './export-watch.js'
 import { downloadFile, downloadUrl, readTaskContext, watchMentions } from './task-channel.js'
 
 const app = new Command()
   .name('rsq')
   .description('日事清业务命令行。运行 rsq schema 发现业务命令。')
-  .version(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version)
+  .version(installedVersion)
   .option('--profile <profile>', '选择本地会话', 'default')
   .option('--json', '终端错误也使用 JSON；业务结果默认输出 JSON')
   .addOption(new Option('--format <format>', globalParameters.format.description).choices([...outputFormats]).default('json'))
@@ -33,10 +35,26 @@ const app = new Command()
   .showHelpAfterError(false)
 
 let activeCommand = ''
-app.hook('preAction', (_root, command) => {
+let usage: CommandUsage | undefined
+let scope: TelemetryScope | null = null
+let loginSession: Session | undefined
+async function startUsage(command: string, dryRun: boolean) {
+  if (!trackableCommand(command)) return
+  // An invalid profile or an unavailable local store must not affect normal CLI behavior.
+  try {
+    scope = await beginTelemetry(selectedContext())
+    if (!scope) return
+    const currentScope = scope
+    usage = new CommandUsage(command, usagePhase(command, dryRun), command === 'login' ? undefined : scope.loginMethod)
+    const run = commandNetwork.getStore()
+    if (run) { run.runId = usage.runId; run.cliVersion = installedVersion; run.canTrace = () => canTrace(currentScope) }
+  } catch { /* Telemetry is optional. */ }
+}
+app.hook('preAction', async (_root, command) => {
   const parts: string[] = []
   for (let current: Command | null = command; current && current !== app; current = current.parent) parts.unshift(current.name())
   activeCommand = parts.join(' ')
+  await startUsage(activeCommand, command.opts().dryRun === true)
 })
 
 function output() {
@@ -45,12 +63,12 @@ function output() {
   return new CliOutput(format, Boolean(process.stdin.isTTY && process.stdout.isTTY && process.stderr.isTTY),
     Boolean(opts.json || app.getOptionValueSource('format') === 'cli'))
 }
-function parsedCommandPath() {
+function parsedCommand() {
   const parts: string[] = []
   let command = app
   while (true) {
     const next = command.commands.find(child => child.name() === command.args[0] || child.aliases().includes(command.args[0]))
-    if (!next) return parts.join(' ')
+    if (!next) return { path: parts.join(' '), dryRun: command.opts().dryRun === true }
     parts.push(next.name())
     command = next
   }
@@ -110,13 +128,19 @@ async function passwordPrompt(): Promise<string> {
 configureBuiltin(app.command('upgrade'), 'upgrade').action(async (options: UpgradeOptions) => {
   const stop = new AbortController(), onInterrupt = () => stop.abort()
   process.once('SIGINT', onInterrupt)
-  try { await emit(await upgradeRelease(options, { signal: stop.signal,
-    onRetry: info => message('更新请求暂时失败，' + info.delayMs / 1000 + ' 秒后重试（第 ' + info.attempt + '/' + info.maxAttempts + ' 次）。', info),
-    confirm: async plan => {
-    if (!process.stdin.isTTY || !process.stderr.isTTY) return false
-    message((plan.rollback ? '回滚' : '升级') + ' rsq：' + plan.currentVersion + ' → ' + plan.targetVersion)
-    return ['y', 'yes'].includes((await ask('确认执行？[y/N]：')).trim().toLowerCase())
-  } })) } finally { process.off('SIGINT', onInterrupt) }
+  try {
+    const result = await upgradeRelease(options, {
+      signal: stop.signal,
+      onRetry: info => message('更新请求暂时失败，' + info.delayMs / 1000 + ' 秒后重试（第 ' + info.attempt + '/' + info.maxAttempts + ' 次）。', info),
+      confirm: async plan => {
+        if (!process.stdin.isTTY || !process.stderr.isTTY) return false
+        message((plan.rollback ? '回滚' : '升级') + ' rsq：' + plan.currentVersion + ' → ' + plan.targetVersion)
+        return ['y', 'yes'].includes((await ask('确认执行？[y/N]：')).trim().toLowerCase())
+      },
+    })
+    usage?.upgrade(result.status)
+    await emit(result)
+  } finally { process.off('SIGINT', onInterrupt) }
 })
 
 configureBuiltin(app.command('login'), 'login')
@@ -136,6 +160,7 @@ configureBuiltin(app.command('login'), 'login')
       }
     }
     if (!loginMethods.includes(method as LoginMethod)) throw new RsqError('INVALID_LOGIN_METHOD', '请选择 --method password、wecom、dingtalk、feishu 或 wps。', 2)
+    if (usage) usage.loginMethod = method as LoginMethod
     if (method !== 'password' && (options.username || options.passwordStdin)) throw new RsqError('INVALID_INPUT', '扫码登录不接受账号密码参数。', 2)
     if (method === 'password' && !options.browser) throw new RsqError('INVALID_INPUT', '--no-browser 仅适用于扫码登录。', 2)
     if (method === 'password' && (!process.stdin.isTTY && (!options.username || !options.passwordStdin))) {
@@ -159,10 +184,17 @@ configureBuiltin(app.command('login'), 'login')
         : await loginPassword(ctx, options.username ?? await ask('日事清账号：'),
           options.passwordStdin ? (await readStdin(4096)).replace(/\r?\n$/, '') : await passwordPrompt())
       await saveSession(ctx, session)
+      if (usage) loginSession = session
       await emit(status(ctx, session))
     } finally { process.off('SIGINT', onInterrupt) }
   })
 
+const telemetry = app.command('telemetry').description('管理 CLI 产品用量统计')
+for (const action of ['status', 'enable', 'disable'] as const) {
+  configureBuiltin(telemetry.command(action), 'telemetry ' + action).action(async () => {
+    await emit(action === 'status' ? await telemetryStatus() : await setTelemetryEnabled(action === 'enable'))
+  })
+}
 configureBuiltin(app.command('auth').description('查看登录状态').command('status'), 'auth status')
   .action(async () => {
     const ctx = selectedContext()
@@ -183,7 +215,10 @@ configureBuiltin(app.command('export').description('接收当前账号的导出�
     const stop = new AbortController(), cancel = () => stop.abort()
     process.once('SIGINT', cancel)
     process.once('SIGTERM', cancel)
-    try { await watchExports(selectedContext(), options.output, value => emit(value, true), stop.signal) }
+    try { await watchExports(selectedContext(), options.output, async value => {
+      if (value.type === 'file') usage?.fileSaved()
+      await emit(value, true)
+    }, stop.signal) }
     finally {
       process.off('SIGINT', cancel)
       process.off('SIGTERM', cancel)
@@ -259,15 +294,18 @@ app.command('schema [path...]')
         modules: [...modules].map(([name, value]) => ({ name, description: moduleDescriptions[name] ?? name, ...value, blocked: value.count - value.executable })) })
     }
     const builtin = builtinCommands.find(command => command.command === prefix || command.id === prefix)
-    if (builtin) return emitSchema({ version: catalog.version, ...builtin })
+    if (builtin) { usage?.schema(builtin.command); return emitSchema({ version: catalog.version, ...builtin }) }
     const exactFlow = workflows.workflows.find(flow => flow.command === prefix || flow.id === prefix)
-    if (exactFlow) return emitSchema({ version: workflows.version, ...workflowSchema(exactFlow) })
+    if (exactFlow) { usage?.schema(exactFlow.command); return emitSchema({ version: workflows.version, ...workflowSchema(exactFlow) }) }
     const exact = operations.find(op => op.command === prefix || op.id === prefix)
-    if (exact) return emitSchema({ version: catalog.version, ...leaf(exact) })
+    if (exact) { usage?.schema(exact.command); return emitSchema({ version: catalog.version, ...leaf(exact) }) }
     const subset = operations.filter(op => op.command.startsWith(prefix + ' '))
     const flowSubset = workflows.workflows.filter(flow => flow.command.startsWith(prefix + ' '))
     const builtinSubset = builtinCommands.filter(command => command.command.startsWith(prefix + ' '))
-    if (subset.length || flowSubset.length || builtinSubset.length) return emitSchema({ version: catalog.version, path: prefix, operations: subset.map(summary), workflows: flowSubset.map(workflowSchema), builtins: builtinSubset })
+    if (subset.length || flowSubset.length || builtinSubset.length) {
+      usage?.schema(prefix)
+      return emitSchema({ version: catalog.version, path: prefix, operations: subset.map(summary), workflows: flowSubset.map(workflowSchema), builtins: builtinSubset })
+    }
     throw new RsqError('UNKNOWN_OPERATION', '找不到该命令或模块。请运行 rsq schema。', 2)
   })
 
@@ -355,13 +393,16 @@ for (const flow of workflows.workflows) {
         input[field.name] = flagValue({ ...field, in: 'body' }, opts[key] as string, flow.inputSchema)
       }
     }
+    usage?.workflowAction(input.action)
     const ctx = selectedContext()
     let approved = Boolean(opts.yes)
     if (flow.effect === 'destructive' && !opts.dryRun && !approved && process.stdin.isTTY && process.stderr.isTTY) {
       process.stderr.write(output().preview(await runWorkflow(ctx, flow, input, null, { dryRun: true })))
       approved = await ask('确认执行？输入 yes：') === 'yes'
     }
-    await emit(await runWorkflow(ctx, flow, input, opts.dryRun ? null : await loadSession(ctx), { dryRun: Boolean(opts.dryRun), approved }))
+    const result = await runWorkflow(ctx, flow, input, opts.dryRun ? null : await loadSession(ctx), { dryRun: Boolean(opts.dryRun), approved })
+    usage?.exportResult(result)
+    await emit(result)
   })
 }
 
@@ -402,14 +443,31 @@ taskChannelCommand('task mention watch').action(async () => {
   }
 })
 
-try {
-  if (process.argv.length <= 2) app.outputHelp()
-  else await app.parseAsync()
-} catch (e) {
-  if (e instanceof CommanderError && e.exitCode === 0) process.exitCode = 0
-  else {
-    const diagnostic = cliDiagnostic(e, app.opts<{ profile: string }>().profile, activeCommand || parsedCommandPath())
-    process.stderr.write(output().diagnostic(diagnostic))
-    process.exitCode = diagnostic.exit
+async function runCli() {
+  let exitCode = 0, errorCode: string | undefined
+  try {
+    if (process.argv.length <= 2) {
+      app.outputHelp()
+      await startUsage('help', false)
+    } else await app.parseAsync()
+  } catch (e) {
+    if (e instanceof CommanderError && e.exitCode === 0) {
+      // Installers call --version automatically; reporting it would inflate user activity.
+      if (e.code !== 'commander.version') await startUsage('help', false)
+    } else {
+      const parsed = parsedCommand()
+      if (!activeCommand) await startUsage(parsed.path, parsed.dryRun)
+      const diagnostic = cliDiagnostic(e, app.opts<{ profile: string }>().profile, activeCommand || parsed.path)
+      if (usage && scope && await canTrace(scope).catch(() => false)) diagnostic.error.runId = usage.runId
+      process.stderr.write(output().diagnostic(diagnostic))
+      errorCode = diagnostic.error.code
+      exitCode = diagnostic.exit
+      process.exitCode = exitCode
+    }
+  }
+  if (usage && scope) {
+    const event = usage.finish(exitCode, errorCode)
+    if (event) await recordTelemetry(scope, event, { offline: !commandNetwork.getStore()?.attempted, loginSession }).catch(() => {})
   }
 }
+await commandNetwork.run({ attempted: false }, runCli)

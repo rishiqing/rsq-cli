@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { unzipSync } from 'fflate'
 import { setTimeout as delay } from 'node:timers/promises'
-import { RsqError } from './core.js'
+import { commandNetwork, RsqError } from './core.js'
 import { networkFetch, networkFailure } from './network.js'
 
 export const releaseRepository = 'rishiqing/rsq-cli'
@@ -54,6 +54,8 @@ async function download(url: string, limit: number, phase: string, services: Ser
     let failure: { reason: string; retryable: boolean; httpStatus?: number; variable?: string } | undefined
     let retryAfter = 0
     try {
+      const run = commandNetwork.getStore()
+      if (run?.runId) run.attempted = true
       response = await transport(url, { method: 'GET', headers: { accept }, signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
       if (!response.ok) {
         const status = response.status

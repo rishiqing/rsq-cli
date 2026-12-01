@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFile, stat } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
@@ -76,9 +77,27 @@ export async function readStdin(max: number): Promise<string> {
   return Buffer.concat(chunks).toString('utf8')
 }
 
+// Only the outer CLI invocation owns a run ID. Nested operations inherit it,
+// while SDK calls and exports to third-party file or release hosts stay isolated.
+export type CommandNetwork = { runId?: string; cliVersion?: string; canTrace?: () => Promise<boolean>; attempted: boolean }
+export const commandNetwork = new AsyncLocalStorage<CommandNetwork>()
+const firstPartyOrigins = new Set<string>(Object.values(accountEntries.production).map(entry => entry.origin))
+
 export async function send(transport: Transport, url: URL, init: RequestInit = {}, signal?: AbortSignal, timeoutMs = 30000): Promise<Response> {
   const timeout = AbortSignal.timeout(timeoutMs)
   try {
+    const run = commandNetwork.getStore()
+    if (run?.runId) {
+      run.attempted = true
+      if (run.cliVersion && firstPartyOrigins.has(url.origin) && !url.pathname.startsWith('/task/cliUsage/') && await run.canTrace?.().catch(() => false)) {
+        const headers = new Headers(init.headers)
+        headers.set('X-Rsq-Run-Id', run.runId)
+        const agent = headers.get('user-agent')
+        const marker = 'rsq-cli/' + run.cliVersion + ' run/' + run.runId
+        headers.set('user-agent', agent ? agent + ' ' + marker : marker)
+        init = { ...init, headers }
+      }
+    }
     return await transport(url, { ...init, redirect: 'manual', signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
   } catch (error) {
     if (signal?.aborted) throw new RsqError('CANCELLED', '操作已取消。', 130)

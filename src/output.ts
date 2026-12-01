@@ -7,7 +7,7 @@ export const outputContract = {
   defaultFormat: 'json', formats: outputFormats, option: '--format',
   stdout: '业务结果；JSON 默认单行，pretty 为缩进 JSON，table 为完整表格，ndjson 将顶层数组逐项输出。HTTP 事件流始终使用 NDJSON。',
   stderr: '错误、进度、确认预览及提示；交互终端默认可读，默认非交互调用或显式 --format json/ndjson 使用 JSON 事件行。',
-  errors: { root: 'error', fields: ['code', 'message', 'reason', 'hint', 'actions', 'details'], exitCode: '原有退出码保留；details 保留部分成功步骤、资源 ID 和未知结果。' },
+  errors: { root: 'error', fields: ['code', 'message', 'reason', 'hint', 'actions', 'details', 'runId'], exitCode: '原有退出码保留；details 保留部分成功步骤、资源 ID 和未知结果。' },
 }
 
 function json(value: unknown, pretty = false): string {

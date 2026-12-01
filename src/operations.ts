@@ -39,7 +39,7 @@ export function operationOutput(op: Operation, result: unknown): unknown {
 }
 const ajv = new Ajv.default({ allErrors: true, strict: false, ownProperties: true })
 ajv.addFormat('quill-delta-json', { type: 'string', validate: isSerializedEditorDelta })
-const forbiddenHeaders = /^(?:token|logintoken|cookie|authorization|username|host|connection|content-length|transfer-encoding|proxy-.*|origin|referer|forwarded|x-forwarded-.*)$/i
+const forbiddenHeaders = /^(?:token|logintoken|cookie|authorization|x-rsq-run-id|username|host|connection|content-length|transfer-encoding|proxy-.*|origin|referer|forwarded|x-forwarded-.*)$/i
 const blockedKeys = new Set(['__proto__', 'prototype', 'constructor'])
 
 export function assignField(input: JsonObject, field: Field, value: unknown) {
