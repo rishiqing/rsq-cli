@@ -1,10 +1,28 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import fs from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const directory = process.env.RSQ_UPDATE_FIXTURE
 const mark = event => appendFileSync(join(directory, 'requests'), event + '\n')
-if (process.argv[1]?.endsWith('auto-upgrade.js')) process.on('exit', () => mark('worker_done'))
+if (process.argv[1]?.endsWith('auto-upgrade.js')) {
+  process.on('exit', () => mark('worker_done'))
+  if (process.env.RSQ_UPDATE_FIXTURE_BUSY_LOCK === '1') {
+    const mkdir = fs.mkdir
+    let lockAttempts = 0
+    fs.mkdir = async (...args) => {
+      // The first lock reserves the check. Simulate contention only when the
+      // worker tries to switch to the archive it has finished verifying.
+      if (args[0] === join(process.cwd(), '.update-lock') && ++lockAttempts === 2) {
+        mark('lock_busy')
+        throw Object.assign(new Error('Fixture lock busy'), { code: 'EEXIST' })
+      }
+      return mkdir(...args)
+    }
+    syncBuiltinESMExports()
+  }
+}
 
 globalThis.fetch = async (input, init) => {
   const url = new URL(input)

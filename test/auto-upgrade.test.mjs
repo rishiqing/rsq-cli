@@ -105,7 +105,8 @@ test('installed CLI starts one detached check for concurrent online runs and use
   assert.deepEqual(await f.requests(), [])
   assert.equal(existsSync(join(f.root, '.auto-update-check')), false)
 
-  for (const result of await Promise.all(Array.from({ length: 3 }, () => f.run(['whoami'])))) checkWhoami(result)
+  const launch = () => f.run(['whoami'], { RSQ_UPDATE_FIXTURE_BUSY_LOCK: '1' })
+  for (const result of await Promise.all([launch(), launch(), launch()])) checkWhoami(result)
   await waitFor(async () => (await f.requests()).includes('manifest'), 'detached worker did not start')
   assert.equal(await f.pointer(), f.original)
   await waitFor(() => !existsSync(join(f.root, '.update-lock')), 'worker held the installation lock during download')
@@ -113,7 +114,7 @@ test('installed CLI starts one detached check for concurrent online runs and use
   await waitFor(async () => (await f.pointer()).startsWith(nextVersion + '-'), 'verified release did not activate')
   assert.equal((await f.run(['--version'])).stdout.trim(), nextVersion)
   assert.equal(await f.pointer('previous'), f.original)
-  assert.deepEqual((await f.requests()).filter(row => row !== 'worker_done'), ['manifest', 'checksums', 'archive'])
+  assert.deepEqual((await f.requests()).filter(row => row !== 'worker_done'), ['manifest', 'checksums', 'archive', 'lock_busy'])
 })
 
 test('a failed background checksum preserves the active version and respects the check interval', async t => {

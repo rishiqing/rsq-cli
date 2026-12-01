@@ -173,9 +173,20 @@ async function latestVersion(services: Services) {
   const data = JSON.parse((await download(latestManifest, 65536, 'version-check', services)).toString())
   return releaseVersion(data.version)
 }
-async function withUpdateLock<T>(root: string, apply: () => Promise<T>): Promise<T> {
+async function withUpdateLock<T>(root: string, apply: () => Promise<T>, waitMs = 0): Promise<T> {
   const lock = join(root, updateLock)
-  try { await mkdir(lock) } catch { fail('UPDATE_IN_PROGRESS', '另一个安装或升级正在运行；请在其完成后重试。') }
+  const deadline = performance.now() + waitMs
+  while (true) {
+    try {
+      await mkdir(lock)
+      break
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || performance.now() >= deadline) {
+        fail('UPDATE_IN_PROGRESS', '另一个安装或升级正在运行；请在其完成后重试。')
+      }
+      await delay(50)
+    }
+  }
   try { return await apply() } finally { await rm(lock, { recursive: true, force: true }) }
 }
 async function prepareRelease(root: string, version: string, services: Services) {
@@ -225,7 +236,7 @@ export function scheduleAutomaticUpgrade() {
 }
 export async function runAutomaticUpgrade() {
   const install = automaticInstallation()
-  if (!install) return
+  if (!install || !automaticCheckDue(install.root)) return
   const { root, selected } = install
   const claimed = await withUpdateLock(root, async () => {
     if (await pointer(root, 'current') !== selected || !automaticCheckDue(root)) return false
@@ -245,10 +256,12 @@ export async function runAutomaticUpgrade() {
   if (prior && compareVersions(target, prior) <= 0) return
   const prepared = await prepareRelease(root, target, services)
   try {
+    // Another updater can briefly hold the lock while a verified release is
+    // ready. Wait only here, then recheck both pointers before switching.
     await withUpdateLock(root, async () => {
       if (await pointer(root, 'current') !== selected || await pointer(root, 'previous') !== previous) return
       await switchRelease(root, selected, prepared.selected, services, prepared.staging)
-    })
+    }, 2000)
   } finally { await rm(prepared.temporary, { recursive: true, force: true }) }
 }
 export async function upgradeRelease(options: UpgradeOptions, services: Services = {}) {
