@@ -135,6 +135,10 @@ rsq telemetry disable
 
 ## 更新
 
+使用官方脚本安装的 rsq 会在联网命令执行时后台检查更新，同一安装最多每小时检查一次。下载并校验成功后，下一次执行 rsq 会使用新版。检查和安装失败时继续用现有版本。设置 `RSQ_NO_AUTO_UPDATE=1` 可暂停后台更新。
+
+也可以立即检查并安装更新。
+
 ```sh
 rsq upgrade
 ```
@@ -148,7 +152,7 @@ rsq upgrade --list
 rsq upgrade --rollback --yes
 ```
 
-升级与回滚保留已有登录会话。版本更新和安装包见 [Releases](https://github.com/rishiqing/rsq-cli/releases)。
+回滚后，后台更新会等到有比回滚前更高的版本。升级与回滚保留已有登录会话。版本更新和安装包见 [Releases](https://github.com/rishiqing/rsq-cli/releases)。
 
 使用代理时，支持 `HTTP_PROXY`、`HTTPS_PROXY` 及对应小写变量；`NO_PROXY` / `no_proxy` 指定直连主机。同名变量同时存在时，小写优先。升级遇到临时网络故障会自动重试，失败时保留当前安装。
 

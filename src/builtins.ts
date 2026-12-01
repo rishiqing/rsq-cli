@@ -36,7 +36,13 @@ const definitions: Builtin[] = [
     { flags: '--rollback', description: '回滚到上一次安装版本', parameter: 'rollback', schema: { type: 'boolean', default: false }, presentValue: true },
     { flags: '--force', description: '重新安装所选版本', parameter: 'force', schema: { type: 'boolean', default: false }, presentValue: true },
     { flags: '-y, --yes', description: '跳过指定版本、重新安装或回滚的确认', parameter: 'yes', schema: { type: 'boolean', default: false }, presentValue: true },
-  ], limitations: ['从 rishiqing/rsq-cli 的 GitHub Release 下载，不使用 npm；不发送日事清凭证。', '直接执行 upgrade 即自动升级到新版本，不需确认；无更新时成功结束，不下载安装包，也不改动安装。--check 只检查，--list 只列版本。', '指定版本、重新安装或回滚仍需确认，非交互调用带 --yes；普通升级兼容 --yes。', '先下载、校验 SHA256 并核对版本，再原子切换；保留上一次版本用于回滚。会话保存在独立目录。', '仅安装脚本管理的安装支持原地更新。随包 Skill 与 CLI 一起切换；通过 schema 返回的 agentSkill 查找当前 Skill。'], examples: ['rsq upgrade', 'rsq upgrade --check', 'rsq upgrade --list', 'rsq upgrade --version 0.1.0-preview.1 --yes', 'rsq upgrade --rollback --yes'] },
+  ], limitations: [
+    '从 rishiqing/rsq-cli 的 GitHub Release 下载。不使用 npm 或发送日事清凭证。官方脚本管理的 rsq 会在联网命令执行时后台检查更新，并支持原地升级。',
+    '后台更新校验成功后，下次执行使用新版。设置 RSQ_NO_AUTO_UPDATE=1 可暂停后台更新，仍可手动执行 rsq upgrade。',
+    '直接执行 upgrade 即检查并安装新版本，无更新时成功结束。--check 只检查，--list 只列版本。',
+    '指定版本、重新安装或回滚需确认，非交互使用 --yes。回滚后，后台更新等待比回滚前更高的版本。',
+    '先校验 SHA256 并核对版本，再原子切换 CLI 和随包 Skill。会话保存在独立目录。通过 schema 的 agentSkill 查找当前 Skill。',
+  ], examples: ['rsq upgrade', 'rsq upgrade --check', 'rsq upgrade --list', 'rsq upgrade --version 0.1.0-preview.1 --yes', 'rsq upgrade --rollback --yes'] },
   { command: 'login', description: '使用日事清账号密码、企业微信、钉钉、飞书或 WPS登录', effect: 'write', localOnly: false, requiresSession: false, options: [
     { flags: '--method <method>', description: 'password、wecom、dingtalk、feishu 或 wps；非交互调用必须指定', parameter: 'method', schema: { enum: ['password', 'wecom', 'dingtalk', 'feishu', 'wps'] } },
     { flags: '--no-browser', description: '显示扫码登录链接，不尝试打开浏览器', parameter: 'browser', schema: { type: 'boolean', default: true }, presentValue: false },

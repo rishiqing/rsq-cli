@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, statSync } from 'node:fs'
 import { chmod, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +14,13 @@ export const releaseDownload = 'https://github.com/' + releaseRepository + '/rel
 export const latestManifest = 'https://raw.githubusercontent.com/' + releaseRepository + '/main/latest.json'
 export const installedVersion = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version as string
 export const agentSkillPath = fileURLToPath(new URL('../skills/rsq-cli/SKILL.md', import.meta.url))
+const packageDirectory = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const releaseDirectory = dirname(packageDirectory)
+const versionsDirectory = dirname(releaseDirectory)
+const runtimeName = process.platform === 'win32' ? 'node.exe' : 'node'
+const updateLock = '.update-lock'
+const lastAutomaticCheck = '.auto-update-check'
+const automaticCheckIntervalMs = 60 * 60 * 1000
 export type UpgradeOptions = { check?: boolean; list?: boolean; version?: string; rollback?: boolean; force?: boolean; yes?: boolean }
 type Services = { fetch?: typeof fetch; root?: string; currentVersion?: string; signal?: AbortSignal; wait?: (ms: number, signal?: AbortSignal) => Promise<void>; onRetry?: (details: { phase: string; attempt: number; maxAttempts: number; delayMs: number }) => void; confirm?: (plan: { currentVersion: string; targetVersion: string; rollback: boolean }) => Promise<boolean> }
 function fail(code: string, message: string): never { throw new RsqError(code, message, 5) }
@@ -142,21 +150,106 @@ async function writePointer(root: string, name: string, value: string) {
   const temporary = join(root, '.' + name + '-' + randomUUID())
   try { await writeFile(temporary, value + '\n', { mode: 0o600 }); await rename(temporary, join(root, name)) } finally { await rm(temporary, { force: true }) }
 }
-async function verifyInstalled(directory: string, version?: string) {
+async function readInstalledVersion(directory: string, version?: string) {
   const manifest = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8')) as { version: string; platform: string; arch: string }
   if (releaseVersion(manifest.version) !== manifest.version || version && manifest.version !== version || manifest.platform + '-' + manifest.arch !== releasePlatform()) fail('INVALID_RELEASE', '安装包版本或平台不匹配。')
-  const node = join(directory, process.platform === 'win32' ? 'node.exe' : 'node')
+  return manifest.version
+}
+async function verifyInstalled(directory: string, version?: string) {
+  const actual = await readInstalledVersion(directory, version)
+  const node = join(directory, runtimeName)
   if (!(await lstat(node)).isFile()) fail('INVALID_RELEASE', '安装包没有有效运行时。')
   if (process.platform !== 'win32') await chmod(node, 0o755)
   const reported = execFileSync(node, [join(directory, 'package/dist/cli.js'), '--version'], { encoding: 'utf8', timeout: 20000, maxBuffer: 1024 * 1024 }).trim()
-  if (reported !== manifest.version) fail('INVALID_RELEASE', '安装后的版本核对未通过。')
-  return manifest.version
+  if (reported !== actual) fail('INVALID_RELEASE', '安装后的版本核对未通过。')
+  return actual
 }
-async function managedRoot(supplied?: string) {
+function managedRoot(supplied?: string) {
   if (supplied) return resolve(supplied)
-  const packageDirectory = resolve(fileURLToPath(new URL('..', import.meta.url))), releaseDirectory = dirname(packageDirectory), versions = dirname(releaseDirectory)
-  if (basename(versions) !== 'versions') fail('INSTALLATION_NOT_MANAGED', '请先使用 GitHub 安装脚本安装 rsq，再运行自升级。')
-  return dirname(versions)
+  if (basename(versionsDirectory) !== 'versions') fail('INSTALLATION_NOT_MANAGED', '请先使用 GitHub 安装脚本安装 rsq，再运行自升级。')
+  return dirname(versionsDirectory)
+}
+async function latestVersion(services: Services) {
+  const data = JSON.parse((await download(latestManifest, 65536, 'version-check', services)).toString())
+  return releaseVersion(data.version)
+}
+async function withUpdateLock<T>(root: string, apply: () => Promise<T>): Promise<T> {
+  const lock = join(root, updateLock)
+  try { await mkdir(lock) } catch { fail('UPDATE_IN_PROGRESS', '另一个安装或升级正在运行；请在其完成后重试。') }
+  try { return await apply() } finally { await rm(lock, { recursive: true, force: true }) }
+}
+async function prepareRelease(root: string, version: string, services: Services) {
+  const asset = releaseAsset(version), base = releaseDownload + 'v' + version + '/'
+  const sums = (await download(base + 'SHA256SUMS', 128 * 1024, 'checksums', services)).toString()
+  const bytes = await download(base + asset, 250 * 1024 * 1024, 'archive', services)
+  verifyReleaseChecksum(bytes, sums, asset)
+  const temporary = await mkdtemp(join(root, '.update-'))
+  const staging = join(temporary, 'release')
+  try {
+    await extractRelease(bytes, asset, staging, temporary)
+    await verifyInstalled(staging, version)
+    return { temporary, staging, selected: version + '-' + releasePlatform() + '-' + randomUUID().slice(0, 8) }
+  } catch (error) {
+    await rm(temporary, { recursive: true, force: true })
+    throw error
+  }
+}
+async function switchRelease(root: string, before: string, selected: string, services: Services, staging?: string) {
+  cancelled(services.signal)
+  if (staging) await rename(staging, join(root, 'versions', selected))
+  cancelled(services.signal)
+  await writePointer(root, 'previous', before)
+  await writePointer(root, 'current', selected)
+}
+
+function automaticInstallation() {
+  if (process.env.RSQ_NO_AUTO_UPDATE === '1' || basename(packageDirectory) !== 'package' || basename(versionsDirectory) !== 'versions') return
+  const bundled = join(releaseDirectory, runtimeName)
+  const node = resolve(process.execPath)
+  if (process.platform === 'win32' ? node.toLowerCase() !== bundled.toLowerCase() : node !== bundled) return
+  return { root: managedRoot(), selected: basename(releaseDirectory) }
+}
+function automaticCheckDue(root: string) {
+  const last = statSync(join(root, lastAutomaticCheck), { throwIfNoEntry: false })?.mtimeMs
+  return last === undefined || Math.abs(Date.now() - last) >= automaticCheckIntervalMs
+}
+export function scheduleAutomaticUpgrade() {
+  try {
+    const install = automaticInstallation()
+    if (!install || !automaticCheckDue(install.root) || existsSync(join(install.root, updateLock))) return
+    const worker = fileURLToPath(new URL('./auto-upgrade.js', import.meta.url))
+    const child = spawn(process.execPath, [worker], { cwd: install.root, detached: true, stdio: 'ignore', windowsHide: true })
+    child.on('error', () => {})
+    child.unref()
+  } catch { /* A missing or unavailable updater must not affect the command. */ }
+}
+export async function runAutomaticUpgrade() {
+  const install = automaticInstallation()
+  if (!install) return
+  const { root, selected } = install
+  const claimed = await withUpdateLock(root, async () => {
+    if (await pointer(root, 'current') !== selected || !automaticCheckDue(root)) return false
+    await writePointer(root, lastAutomaticCheck, new Date().toISOString())
+    return true
+  })
+  if (!claimed) return
+
+  // Download without holding the installation lock. A manual upgrade or
+  // rollback may complete while the archive is being prepared.
+  const services = { signal: AbortSignal.timeout(5 * 60 * 1000) }
+  const target = await latestVersion(services)
+  if (compareVersions(target, installedVersion) <= 0) return
+  const previous = await pointer(root, 'previous')
+  const prior = previous && await readInstalledVersion(join(root, 'versions', previous)).catch(() => undefined)
+  // After a rollback the newer, rejected version is the previous pointer.
+  if (prior && compareVersions(target, prior) <= 0) return
+  const prepared = await prepareRelease(root, target, services)
+  try {
+    await withUpdateLock(root, async () => {
+      if (await pointer(root, 'current') !== selected || await pointer(root, 'previous') !== previous) return
+      await switchRelease(root, selected, prepared.selected, services, prepared.staging)
+    })
+  } finally { await rm(prepared.temporary, { recursive: true, force: true }) }
 }
 export async function upgradeRelease(options: UpgradeOptions, services: Services = {}) {
   if (options.list && (options.check || options.version || options.rollback || options.force) || options.rollback && (options.check || options.version || options.force)) throw new RsqError('INVALID_INPUT', '升级选项不能组合使用。', 2)
@@ -167,41 +260,33 @@ export async function upgradeRelease(options: UpgradeOptions, services: Services
   }
   let root: string | undefined, targetVersion: string, previous: string | undefined
   if (options.rollback) {
-    root = await managedRoot(services.root); previous = await pointer(root, 'previous')
+    root = managedRoot(services.root); previous = await pointer(root, 'previous')
     if (!previous) fail('NO_ROLLBACK', '没有可回滚的安装版本。')
     targetVersion = await verifyInstalled(join(root, 'versions', previous))
   } else {
-    const data = options.version ? { version: options.version } : JSON.parse((await download(latestManifest, 65536, 'version-check', services)).toString())
-    targetVersion = releaseVersion(data.version)
+    targetVersion = options.version ? releaseVersion(options.version) : await latestVersion(services)
   }
   const plan = { currentVersion, targetVersion, rollback: !!options.rollback }, comparison = compareVersions(targetVersion, currentVersion)
   if (options.check) return { status: comparison > 0 ? 'update_available' : 'up_to_date', ...plan, updateAvailable: comparison > 0 }
   if (!options.rollback && !options.force && (comparison === 0 || comparison < 0 && !options.version)) return { status: 'up_to_date', ...plan }
-  root ??= await managedRoot(services.root)
+  const installation = root ?? managedRoot(services.root)
   const requiresConfirmation = options.rollback || options.version !== undefined || options.force
   if (requiresConfirmation && !options.yes && !await services.confirm?.(plan)) throw new RsqError('CONFIRMATION_REQUIRED', '指定版本、重新安装或回滚需要确认；非交互调用请使用 --yes。', 2)
-  const lock = join(root, '.update-lock')
-  try { await mkdir(lock) } catch { fail('UPDATE_IN_PROGRESS', '另一个安装或升级正在运行；请在其完成后重试。') }
-  let temporary: string | undefined
-  try {
-    const before = await pointer(root, 'current')
+  return withUpdateLock(installation, async () => {
+    const before = await pointer(installation, 'current')
     if (!before) fail('INVALID_INSTALLATION', '缺少当前安装版本指针。')
-    let selected = previous
-    if (!options.rollback) {
-      const asset = releaseAsset(targetVersion), base = releaseDownload + 'v' + targetVersion + '/'
-      const sums = (await download(base + 'SHA256SUMS', 128 * 1024, 'checksums', services)).toString()
-      const bytes = await download(base + asset, 250 * 1024 * 1024, 'archive', services)
-      verifyReleaseChecksum(bytes, sums, asset)
-      temporary = await mkdtemp(join(root, '.update-'))
-      const staging = join(temporary, 'release')
-      await extractRelease(bytes, asset, staging, temporary)
-      await verifyInstalled(staging, targetVersion)
-      selected = targetVersion + '-' + releasePlatform() + '-' + randomUUID().slice(0, 8)
-      await rename(staging, join(root, 'versions', selected))
+    if (options.rollback && await pointer(installation, 'previous') !== previous) {
+      fail('UPDATE_IN_PROGRESS', '准备回滚期间安装版本已变化，请重新执行回滚。')
     }
-    if (services.signal?.aborted) throw new RsqError('CANCELLED', '升级已取消，当前安装未切换。', 130)
-    await writePointer(root, 'previous', before)
-    await writePointer(root, 'current', selected!)
-    return { status: options.rollback ? 'rolled_back' : 'upgraded', ...plan, skillPath: join(root, 'versions', selected!, 'package/skills/rsq-cli/SKILL.md') }
-  } finally { if (temporary) await rm(temporary, { recursive: true, force: true }); await rm(lock, { recursive: true, force: true }) }
+    if (!options.rollback && !options.version && !options.force) {
+      const active = await readInstalledVersion(join(installation, 'versions', before)).catch(() => currentVersion)
+      if (compareVersions(targetVersion, active) <= 0) return { ...plan, currentVersion: active, status: 'up_to_date' }
+    }
+    const prepared = previous ? undefined : await prepareRelease(installation, targetVersion, services)
+    const selected = prepared?.selected ?? previous!
+    try {
+      await switchRelease(installation, before, selected, services, prepared?.staging)
+      return { status: options.rollback ? 'rolled_back' : 'upgraded', ...plan, skillPath: join(installation, 'versions', selected, 'package/skills/rsq-cli/SKILL.md') }
+    } finally { if (prepared) await rm(prepared.temporary, { recursive: true, force: true }) }
+  })
 }

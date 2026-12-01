@@ -14,7 +14,7 @@ import { workflows, workflowSchema } from './workflows.js'
 import { executeOperation as runOperation, executeWorkflow as runWorkflow } from './dispatch.js'
 import { accessDescription } from './access.js'
 import { builtinCommands, configureBuiltin, globalParameters } from './builtins.js'
-import { upgradeRelease, agentSkillPath, installedVersion, type UpgradeOptions } from './release.js'
+import { scheduleAutomaticUpgrade, upgradeRelease, agentSkillPath, installedVersion, type UpgradeOptions } from './release.js'
 import { cliDiagnostic } from './cli-errors.js'
 import { CliOutput, outputContract, outputFormats, type OutputFormat } from './output.js'
 import { CommandUsage, trackableCommand, usagePhase } from './command-usage.js'
@@ -470,4 +470,4 @@ async function runCli() {
     if (event) await recordTelemetry(scope, event, { offline: !commandNetwork.getStore()?.attempted, loginSession }).catch(() => {})
   }
 }
-await commandNetwork.run({ attempted: false }, runCli)
+await commandNetwork.run({ attempted: false, onFirstRequest: scheduleAutomaticUpgrade }, runCli)

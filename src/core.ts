@@ -79,7 +79,10 @@ export async function readStdin(max: number): Promise<string> {
 
 // Only the outer CLI invocation owns a run ID. Nested operations inherit it,
 // while SDK calls and exports to third-party file or release hosts stay isolated.
-export type CommandNetwork = { runId?: string; cliVersion?: string; canTrace?: () => Promise<boolean>; attempted: boolean }
+export type CommandNetwork = {
+  runId?: string; cliVersion?: string; canTrace?: () => Promise<boolean>
+  attempted: boolean; onFirstRequest?: () => void
+}
 export const commandNetwork = new AsyncLocalStorage<CommandNetwork>()
 const firstPartyOrigins = new Set<string>(Object.values(accountEntries.production).map(entry => entry.origin))
 
@@ -87,8 +90,11 @@ export async function send(transport: Transport, url: URL, init: RequestInit = {
   const timeout = AbortSignal.timeout(timeoutMs)
   try {
     const run = commandNetwork.getStore()
-    if (run?.runId) {
+    if (run && !run.attempted && !signal?.aborted) {
       run.attempted = true
+      run.onFirstRequest?.()
+    }
+    if (run?.runId) {
       if (run.cliVersion && firstPartyOrigins.has(url.origin) && !url.pathname.startsWith('/task/cliUsage/') && await run.canTrace?.().catch(() => false)) {
         const headers = new Headers(init.headers)
         headers.set('X-Rsq-Run-Id', run.runId)
