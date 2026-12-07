@@ -1,6 +1,8 @@
 import { prepareWorkspaceTask } from './workspace-tasks.js'
 import { runArmsUsage } from './arms-usage.js'
 import { validateUsageWorkflow } from './usage-runtime.js'
+import { runStatisticsChart } from './statistics-chart.js'
+import { statisticsChartWorkflows, validateStatisticsChartWorkflow, type StatisticsChartAction } from './statistics-chart-workflows.js'
 import { runStatisticsDrilldown, validateStatisticsDrilldownWorkflow, type StatisticsDrilldownAction } from './statistics-drilldown.js'
 import { runWorkflowTasks, validateWorkflowTaskWorkflow, type WorkflowTaskAction } from './workflow-tasks.js'
 import { runWorkflowDatasheet, validateWorkflowDatasheetWorkflow, type WorkflowDatasheetAction } from './workflow-datasheet.js'
@@ -97,6 +99,7 @@ export type Workflow = {
   formula?: { domain: FormulaDomain; action: FormulaAction }
   usageAction?: string; usageTemplate?: boolean; usageProject?: boolean
   workflowScope?: 'project' | 'standalone' | 'automatic'
+  statisticsChartAction?: StatisticsChartAction
   statisticsDrilldownAction?: StatisticsDrilldownAction
   workflowTaskAction?: WorkflowTaskAction; workflowTaskProject?: boolean
   projectCardBatchAction?: ProjectCardBatchAction; projectCardBatchTemplate?: boolean
@@ -104,7 +107,7 @@ export type Workflow = {
   inputSchema: Schema; parameters: { option: string; name: string; schema: Schema }[]
   resultSchema?: Schema; recovery?: string
   capabilities: string[]; examples: string[]; relatedCommands?: string[]
-  workflowDatasheetAction?: WorkflowDatasheetAction; workflowDatasheetProject?: boolean; taskTypeAction?: TaskTypeAction; taskTypeTarget?: TaskTypeTarget; datasheetRecordsAction?: DatasheetRecordsAction; executor?: 'arms-usage' | 'statistics-drilldown' | 'workflow-tasks' | 'datasheet-records' | 'workflow-datasheet' | 'task-type-transition' | 'project-card-batch' | 'replay-navigation' | 'file-library-quit' | 'replay-collection-config' | 'project-excel' | 'project-import' | 'ai-config' | 'automation' | 'developer' | 'okr-indicators' | 'okr-performance' | 'okr-statistics' | 'ai-market' | 'replay-topic' | 'signature' | 'project-schedule' | 'okr-actions' | 'okr-alignment' | 'organization' | 'minder' | 'document' | 'cloud-file' | 'datasheet-admin' | 'appraisal' | 'task-audit'; replayNavigationAction?: ReplayNavigationAction; replayCollectionConfigAction?: ReplayCollectionConfigAction; projectExcelAction?: ProjectExcelAction; projectImportAction?: ProjectImportAction; aiConfigAction?: AiConfigAction; automationAction?: AutomationAction; developerAction?: DeveloperAction; okrIndicatorAction?: OkrIndicatorAction; okrPerformanceAction?: OkrPerformanceAction; okrStatisticsAction?: OkrStatisticsAction; aiMarketAction?: AiMarketAction; replayTopicAction?: ReplayTopicAction; signatureAction?: SignatureAction; projectScheduleAction?: ProjectScheduleAction; projectScheduleTemplate?: boolean; okrAction?: OkrAction; okrAlignmentAction?: OkrAlignmentAction; taskAuditAction?: TaskAuditAction; appraisalAction?: AppraisalAction; datasheetAdminAction?: DatasheetAdminAction; cloudFileAction?: CloudFileAction; docAction?: DocAction; organizationAction?: OrganizationAction; minderAction?: MinderAction
+  workflowDatasheetAction?: WorkflowDatasheetAction; workflowDatasheetProject?: boolean; taskTypeAction?: TaskTypeAction; taskTypeTarget?: TaskTypeTarget; datasheetRecordsAction?: DatasheetRecordsAction; executor?: 'arms-usage' | 'statistics-chart' | 'statistics-drilldown' | 'workflow-tasks' | 'datasheet-records' | 'workflow-datasheet' | 'task-type-transition' | 'project-card-batch' | 'replay-navigation' | 'file-library-quit' | 'replay-collection-config' | 'project-excel' | 'project-import' | 'ai-config' | 'automation' | 'developer' | 'okr-indicators' | 'okr-performance' | 'okr-statistics' | 'ai-market' | 'replay-topic' | 'signature' | 'project-schedule' | 'okr-actions' | 'okr-alignment' | 'organization' | 'minder' | 'document' | 'cloud-file' | 'datasheet-admin' | 'appraisal' | 'task-audit'; replayNavigationAction?: ReplayNavigationAction; replayCollectionConfigAction?: ReplayCollectionConfigAction; projectExcelAction?: ProjectExcelAction; projectImportAction?: ProjectImportAction; aiConfigAction?: AiConfigAction; automationAction?: AutomationAction; developerAction?: DeveloperAction; okrIndicatorAction?: OkrIndicatorAction; okrPerformanceAction?: OkrPerformanceAction; okrStatisticsAction?: OkrStatisticsAction; aiMarketAction?: AiMarketAction; replayTopicAction?: ReplayTopicAction; signatureAction?: SignatureAction; projectScheduleAction?: ProjectScheduleAction; projectScheduleTemplate?: boolean; okrAction?: OkrAction; okrAlignmentAction?: OkrAlignmentAction; taskAuditAction?: TaskAuditAction; appraisalAction?: AppraisalAction; datasheetAdminAction?: DatasheetAdminAction; cloudFileAction?: CloudFileAction; docAction?: DocAction; organizationAction?: OrganizationAction; minderAction?: MinderAction
   steps: { id: string; operationId: string; description: string; input: JsonObject;
     authentication?: 'cookie';
     permissions?: { from: string; anyOf: string[]; message?: string }[];
@@ -114,7 +117,7 @@ export type Workflow = {
   output: Value; outputAdapter?: 'workflow-templates' | 'company-okr-statistics' | 'replay-push-rules' | 'workflow-statistics' | 'company-usage' | 'okr-superiors' | 'okr-views' | 'company-role' | 'identity-settings' | 'archive' | 'collection-fields' | 'replay-created-tasks' | 'replay-okr-relations' | 'replay-relations' | 'replay-template-components' | 'replay-statistics' | 'okr-cycles' | 'cooperation' | 'project-context' | 'search' | 'efficiency' | 'task-hours' | 'contact' | 'notifications' | 'personal-resources' | 'datasheet-description' | 'datasheet-import' | 'collection-roadmap' | 'collection-stages' | 'workflow-configuration' | 'workflow-instance' | 'task-template' | 'task-attachments' | 'file-items' | 'workflow-arrangement' | 'okr-objectives' | 'okr-planning' | 'deliverable-context' | 'deliverable-files' | 'replay-template' | 'replay-score' | 'replay-features' | 'access-context' | 'execution-workspace'
 }
 const workflowDefinitions = JSON.parse(readFileSync(new URL('../contracts/workflows.json', import.meta.url), 'utf8')) as { version: number; workflows: Workflow[] }
-export const workflows = { ...workflowDefinitions, workflows: scopeWorkflowContracts([...workflowDefinitions.workflows, ...formulaWorkflows(workflowDefinitions.workflows)]) }
+export const workflows = { ...workflowDefinitions, workflows: scopeWorkflowContracts([...workflowDefinitions.workflows, ...formulaWorkflows(workflowDefinitions.workflows), ...statisticsChartWorkflows(workflowDefinitions.workflows)]) }
 export function validateWorkflowPermissions(flow: Workflow, index: number) {
   const step = flow.steps[index]
   if (step.permissions === undefined) return
@@ -205,6 +208,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
   if (flow.executor === 'organization') validateOrganizationWorkflow(flow)
   if (flow.executor === 'replay-navigation') validateReplayNavigationWorkflow(flow)
   if (flow.executor === 'file-library-quit') validateFileLibraryQuitWorkflow(flow)
+  if (flow.executor === 'statistics-chart') validateStatisticsChartWorkflow(flow)
   if (flow.executor === 'statistics-drilldown') validateStatisticsDrilldownWorkflow(flow)
   if (flow.executor === 'workflow-tasks') validateWorkflowTaskWorkflow(flow)
   if (flow.executor === 'workflow-datasheet') validateWorkflowDatasheetWorkflow(flow)
@@ -258,7 +262,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
       ...(step.prepare === 'workflow-lifecycle-graph-apply' && { actionLookups: previewGraphActionLookups(input) }),
       ...(step.permissions && { permissions: step.permissions }),
       ...(step.creationVisibility && { creationVisibility: step.creationVisibility }), ...(step.collectPages && { collectPages: step.collectPages }), ...(step.readback && { readback: step.readback }), ...(step.waitBeforeMs && { waitBeforeMs: step.waitBeforeMs }),
-      context: ['arms-usage', 'statistics-drilldown', 'workflow-tasks', 'datasheet-records', 'workflow-datasheet', 'task-type-transition', 'project-card-batch', 'replay-navigation', 'file-library-quit', 'replay-collection-config', 'project-excel', 'project-import', 'ai-config', 'automation', 'developer', 'okr-indicators', 'okr-performance', 'okr-statistics', 'ai-market', 'replay-topic', 'signature', 'project-schedule', 'document', 'cloud-file', 'datasheet-admin', 'appraisal', 'task-audit', 'okr-alignment', 'okr-actions'].includes(flow.executor ?? '') ? 'resolve-from-verified-http-context' : step.forEach ? 'iterate-fetched-context' : step.prepare ? 'build-from-fetched-context' : JSON.stringify(step.input).includes('$result') ? 'resolve-after-previous-step' : 'resolve-from-input',
+      context: ['arms-usage', 'statistics-chart', 'statistics-drilldown', 'workflow-tasks', 'datasheet-records', 'workflow-datasheet', 'task-type-transition', 'project-card-batch', 'replay-navigation', 'file-library-quit', 'replay-collection-config', 'project-excel', 'project-import', 'ai-config', 'automation', 'developer', 'okr-indicators', 'okr-performance', 'okr-statistics', 'ai-market', 'replay-topic', 'signature', 'project-schedule', 'document', 'cloud-file', 'datasheet-admin', 'appraisal', 'task-audit', 'okr-alignment', 'okr-actions'].includes(flow.executor ?? '') ? 'resolve-from-verified-http-context' : step.forEach ? 'iterate-fetched-context' : step.prepare ? 'build-from-fetched-context' : JSON.stringify(step.input).includes('$result') ? 'resolve-after-previous-step' : 'resolve-from-input',
     })) }
   if (operations.some(op => op!.review !== 'reviewed')) throw new RsqError('CONTRACT_UNREVIEWED', '业务包含待核对步骤，暂不能执行。', 6)
   if (flow.effect === 'destructive' && !options.approved) throw new RsqError('CONFIRMATION_REQUIRED', '此业务需要 --yes 确认。', 2)
@@ -267,6 +271,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
   if (flow.executor === 'organization') return runOrganization(ctx, flow, input, session, options)
   if (flow.executor === 'replay-navigation') return runReplayNavigation(ctx, flow, input, session, options)
   if (flow.executor === 'file-library-quit') return runFileLibraryQuit(ctx, flow, input, session, options)
+  if (flow.executor === 'statistics-chart') return runStatisticsChart(ctx, flow, input, session, options)
   if (flow.executor === 'statistics-drilldown') return runStatisticsDrilldown(ctx, flow, input, session, options)
   if (flow.executor === 'workflow-tasks') return runWorkflowTasks(ctx, flow, input, session, options)
   if (flow.executor === 'workflow-datasheet') return runWorkflowDatasheet(ctx, flow, input, session, options)

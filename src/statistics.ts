@@ -144,12 +144,15 @@ function matches(actual: unknown, expected: unknown, key = ''): boolean {
   if (['id', 'fieldId', 'projectId', 'projectCollectionId'].includes(key) && expected !== null && actual !== null) return String(actual) === String(expected)
   return actual === expected
 }
+export function verifyChartConfiguration(actual: unknown, expected: unknown) {
+  if (!matches(actual, expected)) throw new RsqError('BUSINESS_ASSERTION_FAILED', '图表读回配置与预期不同，请核对已提交结果。', 5)
+}
 export function verifyStatistics(results: JsonObject) {
   const prepared = asObject(results.prepared)
   if (prepared.mode === 'statistics-chart-create') {
     if (String(asObject(results.verified).id) !== String(asObject(results.created).id) || !matches(results.verified, prepared.expected)) throw new RsqError('BUSINESS_ASSERTION_FAILED', '新建图表读回的身份、名称、类型或排序与预期不同，请核对已提交结果。', 5)
   } else if (prepared.mode === 'statistics-chart-update') {
-    if (!matches(results.verify, prepared.expected)) throw new RsqError('BUSINESS_ASSERTION_FAILED', '图表读回配置与预期不同，请核对已提交结果。', 5)
+    verifyChartConfiguration(results.verify, prepared.expected)
   } else if (prepared.mode === 'statistics-chart-layout') {
     if (!Array.isArray(results.verify) || !Array.isArray(prepared.expected) || !prepared.expected.every(position => {
       const { i, ...expected } = asObject(position)

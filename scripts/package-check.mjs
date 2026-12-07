@@ -21,6 +21,7 @@ try {
   const run = args => execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: join(directory, 'config') }, maxBuffer: 8 * 1024 * 1024 })
   for (const args of [
     ['schema'], ['schema', 'login'], ['schema', 'task get'], ['schema', 'project template create'], ['schema', 'workflow'],
+    ['schema', 'statistics project chart configure'],
     ['schema', 'project workflow form formula preview'], ['schema', 'task template formula preview'], ['schema', 'datasheet formula preview'],
     ['coverage', '--core'], ['auth', 'status'],
   ]) JSON.parse(run(args))

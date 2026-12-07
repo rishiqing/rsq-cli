@@ -259795,7 +259795,8 @@
                                     "yyyy",
                                     "yyyy-MM",
                                     "yyyy-ww",
-                                    "yyyy-MM-dd"
+                                    "yyyy-MM-dd",
+                                    "record"
                                   ]
                                 },
                                 {
@@ -259837,7 +259838,8 @@
                                       "yyyy",
                                       "yyyy-MM",
                                       "yyyy-ww",
-                                      "yyyy-MM-dd"
+                                      "yyyy-MM-dd",
+                                      "record"
                                     ]
                                   },
                                   {
@@ -259950,7 +259952,8 @@
                                     "yyyy",
                                     "yyyy-MM",
                                     "yyyy-ww",
-                                    "yyyy-MM-dd"
+                                    "yyyy-MM-dd",
+                                    "record"
                                   ]
                                 },
                                 {
@@ -262939,7 +262942,31 @@
       "effect": "read",
       "idempotency": "idempotent",
       "response": "json",
-      "responseSchema": {},
+      "responseSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "type"
+          ]
+        }
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -262947,17 +262974,24 @@
             "type": "object",
             "properties": {
               "projectCollectionId": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
               }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "required": [
+              "projectCollectionId"
+            ]
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ]
       },
-      "review": "inferred",
+      "review": "reviewed",
       "command": "plan-statistics-v2 get-collection-module-list",
-      "description": "获取项目集的模块",
+      "description": "读取当前项目集内可见的项目模块。",
       "fields": [
         {
           "option": "project-collection-id",
@@ -262970,6 +263004,11 @@
       ],
       "examples": [
         "rsq plan-statistics-v2 get-collection-module-list"
+      ],
+      "requiresBusinessContext": [
+        "statistics project chart context",
+        "statistics project chart configure",
+        "statistics project chart query"
       ]
     },
     {
@@ -263114,7 +263153,7 @@
       "route": "/task/mt/loom/datasheet/{datasheetId}/fieldsByValueType",
       "method": "GET",
       "service": "account",
-      "auth": "token",
+      "auth": "both",
       "methods": [
         "password",
         "wecom",
@@ -263125,7 +263164,44 @@
       "effect": "read",
       "idempotency": "idempotent",
       "response": "json",
-      "responseSchema": {},
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "const": 200
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "fields"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "data"
+        ]
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -263133,7 +263209,8 @@
             "type": "object",
             "properties": {
               "datasheetId": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]+$"
               }
             },
             "required": [
@@ -263145,7 +263222,11 @@
             "type": "object",
             "properties": {
               "valueType": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "Number",
+                  "DateTime"
+                ]
               }
             },
             "additionalProperties": false
@@ -263156,9 +263237,9 @@
         ],
         "additionalProperties": false
       },
-      "review": "inferred",
+      "review": "reviewed",
       "command": "plan-statistics-v2 get-datasheet-fields",
-      "description": "GET /task/mt/loom/datasheet/{datasheetId}/fieldsByValueType",
+      "description": "读取统计数据表允许分组的字段，可按数值或日期筛选。",
       "fields": [
         {
           "option": "datasheet-id",
@@ -263179,6 +263260,11 @@
       ],
       "examples": [
         "printf '%s\\n' '{\"path\":{\"datasheetId\":\"123\"}}' | rsq plan-statistics-v2 get-datasheet-fields --input - --dry-run"
+      ],
+      "requiresBusinessContext": [
+        "statistics project chart context",
+        "statistics project chart configure",
+        "statistics project chart query"
       ]
     },
     {
@@ -263186,7 +263272,7 @@
       "route": "/task/mt/loom/datasheet/{datasheetId}/uniqValue",
       "method": "GET",
       "service": "account",
-      "auth": "token",
+      "auth": "both",
       "methods": [
         "password",
         "wecom",
@@ -263197,7 +263283,30 @@
       "effect": "read",
       "idempotency": "idempotent",
       "response": "json",
-      "responseSchema": {},
+      "responseSchema": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "data"
+            ]
+          }
+        ]
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -263205,7 +263314,8 @@
             "type": "object",
             "properties": {
               "datasheetId": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]+$"
               }
             },
             "required": [
@@ -263217,10 +263327,12 @@
             "type": "object",
             "properties": {
               "datasheetId": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]+$"
               },
               "fieldId": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]+$"
               },
               "dateFormat": {
                 "type": "string"
@@ -263233,7 +263345,7 @@
               "datasheetId",
               "fieldId"
             ],
-            "additionalProperties": true
+            "additionalProperties": false
           }
         },
         "required": [
@@ -263242,9 +263354,9 @@
         ],
         "additionalProperties": false
       },
-      "review": "inferred",
+      "review": "reviewed",
       "command": "plan-statistics-v2 get-datasheet-filter-sort-list",
-      "description": "GET /task/mt/loom/datasheet/{datasheetId}/uniqValue",
+      "description": "读取数据表统计类别的原生唯一值顺序。",
       "fields": [
         {
           "option": "path-datasheet-id",
@@ -263289,6 +263401,9 @@
       ],
       "examples": [
         "printf '%s\\n' '{\"path\":{\"datasheetId\":\"123\"},\"query\":{\"datasheetId\":\"123\",\"fieldId\":\"123\"}}' | rsq plan-statistics-v2 get-datasheet-filter-sort-list --input - --dry-run"
+      ],
+      "requiresBusinessContext": [
+        "statistics project chart configure"
       ]
     },
     {
@@ -267595,7 +267710,8 @@
                                     "yyyy",
                                     "yyyy-MM",
                                     "yyyy-ww",
-                                    "yyyy-MM-dd"
+                                    "yyyy-MM-dd",
+                                    "record"
                                   ]
                                 },
                                 {
@@ -267637,7 +267753,8 @@
                                       "yyyy",
                                       "yyyy-MM",
                                       "yyyy-ww",
-                                      "yyyy-MM-dd"
+                                      "yyyy-MM-dd",
+                                      "record"
                                     ]
                                   },
                                   {
@@ -267750,7 +267867,8 @@
                                     "yyyy",
                                     "yyyy-MM",
                                     "yyyy-ww",
-                                    "yyyy-MM-dd"
+                                    "yyyy-MM-dd",
+                                    "record"
                                   ]
                                 },
                                 {
@@ -269726,7 +269844,8 @@
                                     "yyyy",
                                     "yyyy-MM",
                                     "yyyy-ww",
-                                    "yyyy-MM-dd"
+                                    "yyyy-MM-dd",
+                                    "record"
                                   ]
                                 },
                                 {
@@ -269768,7 +269887,8 @@
                                       "yyyy",
                                       "yyyy-MM",
                                       "yyyy-ww",
-                                      "yyyy-MM-dd"
+                                      "yyyy-MM-dd",
+                                      "record"
                                     ]
                                   },
                                   {
@@ -269881,7 +270001,8 @@
                                     "yyyy",
                                     "yyyy-MM",
                                     "yyyy-ww",
-                                    "yyyy-MM-dd"
+                                    "yyyy-MM-dd",
+                                    "record"
                                   ]
                                 },
                                 {
@@ -344746,6 +344867,14 @@
                 ],
                 "pattern": "^-?[0-9]+$",
                 "description": "计划 id, 模板的设置列表中需要包含计划级的模板因此需要此 id"
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "projectCollectionId": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
               }
             },
             "additionalProperties": false

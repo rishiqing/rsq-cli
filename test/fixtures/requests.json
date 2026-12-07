@@ -29939,5 +29939,95 @@
         }
       }
     }
+  ],
+  "rsq.a087c097d817": [
+    {
+      "origin": "handwritten-statistics-caller-fixture",
+      "input": {
+        "query": {
+          "projectCollectionId": "901"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "/task/v1/kanbanChildCrud/listByKanbanCollection?projectCollectionId=901"
+      },
+      "response": [
+        {
+          "id": 108,
+          "name": "交付台账",
+          "type": "datasheet",
+          "kanbanId": 101,
+          "datasheetInfo": {
+            "datasheetId": "dstFixture",
+            "mainProjectId": 101
+          }
+        }
+      ]
+    }
+  ],
+  "rsq.057d3f769627": [
+    {
+      "origin": "handwritten-statistics-caller-fixture",
+      "input": {
+        "path": {
+          "datasheetId": "dstFixture"
+        },
+        "query": {
+          "valueType": "Number"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "/task/mt/loom/datasheet/dstFixture/fieldsByValueType?valueType=Number"
+      },
+      "response": {
+        "code": 200,
+        "data": {
+          "fields": [
+            {
+              "id": "fldAmount",
+              "name": "金额",
+              "type": 1,
+              "basicValueType": "Number",
+              "operator": [
+                "is",
+                "isGreater"
+              ],
+              "field": {
+                "id": "fldAmount",
+                "type": 1,
+                "attr": {
+                  "precision": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "rsq.4df104eda21f": [
+    {
+      "origin": "handwritten-statistics-caller-fixture",
+      "input": {
+        "path": {
+          "datasheetId": "dstFixture"
+        },
+        "query": {
+          "datasheetId": "dstFixture",
+          "fieldId": "fldStage",
+          "isSplitMultiValue": false
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "/task/mt/loom/datasheet/dstFixture/uniqValue?datasheetId=dstFixture&fieldId=fldStage&isSplitMultiValue=false"
+      },
+      "response": [
+        "交付中",
+        "已验收"
+      ]
+    }
   ]
 }

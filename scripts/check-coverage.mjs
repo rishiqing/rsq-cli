@@ -1,3 +1,4 @@
+import { validateStatisticsChartWorkflow } from '../dist/statistics-chart-workflows.js'
 import { validateStatisticsDrilldownWorkflow } from '../dist/statistics-drilldown.js'
 import { validateUsageWorkflow } from '../dist/usage-runtime.js'
 import { validateWorkflowDatasheetWorkflow } from '../dist/workflow-datasheet.js'
@@ -89,6 +90,7 @@ export function auditWorkflows(definition, catalog, businessScope) {
     else if (flow.executor === 'okr-indicators') { try { validateOkrIndicatorWorkflow(flow) } catch { issues.push('invalid OKR indicator executor: '+flow.id) } }
     else if (flow.executor === 'replay-navigation') { try { validateReplayNavigationWorkflow(flow) } catch { issues.push('invalid replay navigation executor: '+flow.id) } }
     else if (flow.executor === 'file-library-quit') { try { validateFileLibraryQuitWorkflow(flow) } catch { issues.push('invalid library quit executor: '+flow.id) } }
+    else if (flow.executor === 'statistics-chart') { try { validateStatisticsChartWorkflow(flow) } catch { issues.push('invalid statistics chart executor: '+flow.id) } }
     else if (flow.executor === 'statistics-drilldown') { try { validateStatisticsDrilldownWorkflow(flow) } catch { issues.push('invalid statistics drilldown executor: '+flow.id) } }
     else if (flow.executor === 'workflow-tasks') { try { validateWorkflowTaskWorkflow(flow) } catch { issues.push('invalid workflow task field executor: '+flow.id) } }
     else if (flow.executor === 'workflow-datasheet') { try { validateWorkflowDatasheetWorkflow(flow) } catch { issues.push('invalid workflow datasheet executor: '+flow.id) } }

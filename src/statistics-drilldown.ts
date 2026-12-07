@@ -28,13 +28,13 @@ const opaque = (value: unknown): string => typeof value === 'string' && /^[A-Za-
 const rows = (value: unknown, limit = 10000): JsonObject[] => Array.isArray(value) && value.length <= limit ? value.map(asObject) : invalid('CONTEXT_INCOMPLETE', '统计上下文列表缺失或超过遍历上限。')
 const data = (value: unknown): unknown => value && typeof value === 'object' && Object.hasOwn(value, 'data') ? asObject(value).data : value
 const kindOf = (chart: JsonObject): StatisticsDrilldownKind => riskTypes.has(String(chart.creationType)) ? 'risks' : workflowTypes.has(String(chart.creationType)) ? 'workflows' : chart.creationType === 'customDatasheet' ? 'records' : 'tasks'
-function withoutDetailIds(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withoutDetailIds)
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'detailId').map(([key, child]) => [key, withoutDetailIds(child)]))
+export function withoutStatisticsDetailIds(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutStatisticsDetailIds)
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'detailId').map(([key, child]) => [key, withoutStatisticsDetailIds(child)]))
   return value
 }
 function graphContext(value: unknown, kind: string): unknown {
-  const graph = asObject(withoutDetailIds(value))
+  const graph = asObject(withoutStatisticsDetailIds(value))
   if (kind !== 'records') return graph
   // Loom allocates fresh metric-column IDs on every calculation. Normalize
   // only those declared columns and their references, preserving every value,
@@ -55,7 +55,7 @@ function chartCells(value: unknown) {
   const visit = (value: unknown, path: string, depth: number) => {
     if (++nodes > 100000 || depth > 30) invalid('CONTEXT_INCOMPLETE', '图表数据过大，未将截断数据当作完整下钻上下文。')
     if (!value || typeof value !== 'object') return
-    if (typeof asObject(value).detailId === 'string' && asObject(value).detailId !== '') found.push({ selector: path, detailId: String(asObject(value).detailId), values: withoutDetailIds(value) })
+    if (typeof asObject(value).detailId === 'string' && asObject(value).detailId !== '') found.push({ selector: path, detailId: String(asObject(value).detailId), values: withoutStatisticsDetailIds(value) })
     for (const [key, child] of Object.entries(value)) if (key !== 'detailId') visit(child, path + '/' + key.replaceAll('~', '~0').replaceAll('/', '~1'), depth + 1)
   }
   visit(value, '', 0); return found

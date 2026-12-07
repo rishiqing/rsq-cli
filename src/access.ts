@@ -105,6 +105,10 @@ export function accessPlan(target: Target, input: JsonObject = {}): AccessPlan {
     if (command.startsWith('statistics company okr ')) add('OKR')
     if (command.startsWith('cooperation workflow ')) conditionalFeatures.push('独立流程 WORKFLOW，或项目 PLAN + PLAN_WORKFLOW；从当前功能真值表核对，均不可用时停止队列请求')
     if (command.startsWith('statistics project ') || route.startsWith('/task/v5/kanban/stats/')) add('PLAN', 'PLAN_STATISTICS')
+    if ('steps' in target && target.statisticsChartAction) {
+      conditionalFeatures.push('项目集范围需要 PLAN_COLLECTION，数据表图表需要 PLAN_DATASHEET')
+      if (input.projectCollectionId !== undefined) add('PLAN_COLLECTION')
+    }
     if ('steps' in target && target.statisticsDrilldownAction) {
       conditionalFeatures.push('项目集范围需要 PLAN_COLLECTION，按图表实际来源核对相应业务模块功能')
       if (input.collectionId !== undefined) add('PLAN_COLLECTION')

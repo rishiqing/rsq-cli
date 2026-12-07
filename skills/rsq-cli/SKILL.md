@@ -198,6 +198,12 @@ OKR 规划与执行共用目标资源，不存在 CLI 自行定义的草稿状�
 
 应用级流程统计先查 `workflow statistics context`，再用 `indicators get`、`efficiency list`、`execute list`。执行人只能来自实际可见范围，步骤用当前定义 ID；公司级分析与明细走 `statistics company workflow`。四指标不随表格筛选变化；平均时间是毫秒，百分比和中文时长保留原值，`-` 不是零。效率按流程创建日期筛选，执行表按步骤开始日期筛选。服务端 `pageNum` 实为总页数，翻页用 `requestedPage/nextPage`；执行表的 `assignee` 只有显示名，不能猜成员 ID。上下文 GET 会保存偏好、初始化或同步成员，失败不能自动重放。
 
+项目「新统计」先运行 `statistics project chart context`，指定 `projectId` 或 `projectCollectionId`。从返回的 `dashboardScope` 取仪表盘创建范围，从 `dashboards` 和 `sources` 发现目标。可按名称选择仪表盘、计划、图表和数据表，有同名项时使用返回的 ID。选择 `source: {"type":"tasks"}` 或 `source: {"type":"datasheet","table":"交付台账"}` 后，`options` 返回当前的维度、指标及筛选操作符。通过 `optionField` 可查指定筛选字段的选项。
+
+用 `statistics project chart configure --input <file|->` 创建或编辑自定义图表。新建提供仪表盘、配置名称和数据源，布局由 CLI 根据当前图表选定。编辑时提供仪表盘和 `chart`，`configuration` 内只传要修改的项。可设定图型、类别、分组、指标、排序和筛选。筛选用 `filter: {"match":"all","conditions":[{"field":"优先级","operator":"contains","value":"较高"}]}`。保存后核对 `configurationVerified` 和原生 `graphData`。`statistics project chart query` 可直接读取当前图表，或临时传入自己的 `filter` 查询。保存长期生效的筛选时调用 `configure`。先查这三个命令的 Schema 获取完整示例。
+
+用户只说「做个售后任务统计图」时，沿用上下文中能唯一定位的项目和仪表盘。先核对业务词对应的任务类型、标签或名称。单纯的标题关键词用「任务名称」的 contains 筛选。未给出图型、类别和指标时，可用柱状图按完成状态统计任务数。多个项目、仪表盘或业务口径都合理时，只补问会影响结果的选择。创建后说明保存的统计范围和筛选。
+
 项目统计下钻先按实际项目或可见项目集查仪表盘和图表，再执行 `statistics project drilldown discover`，使用返回的 `selector`、`contextVersion` 和 `nextCommand`。不要猜或直接传 `detailId`。任务、风险按服务端游标翻页，流程对完整 HTTP 权限过滤结果做本地分页，保留步骤 ID 和权限说明；不得把 UI 的 max/startId 当作服务端能力。数据表图表只在实际普通项目内解析，缓存记录先与当前行列权限取交集，再读原生记录和 revision；局部视图上下文不足时停止。`nextCursor` 绑定当前图表、单元格和筛选，不能换目标、字段或分子/剩余条件继续使用。上下文读取可能初始化持久状态，因此命令标记 write；没有业务数据修改步骤。分页冲突后重新 discover，空结果不证明非空分支已验证。
 
 签名先查 `signature latest --business-unit task|workflow|performance`。登记或上传需要 `--yes`，仅使用用户明确提供、标明对应审批用途的本人 PNG，不根据姓名生成签名图片。`signature upload` 自动核对公司状态、图片大小、空间、扩展名、上传回执及真实文件创建者；`signature register` 可使用本人已有 PNG。任务审核、流程动作及绩效本人确认通过 `useLastSignature` 显式选择；若提供 `signatureFileId`，它须匹配该业务的本人最近签名。绩效内容与结果确认共用 performance 最近签名，提交后 CLI 核对实际流程签名关联。后台没有签名历史删除或清空首签接口，失败先按文件 ID 查询，不自动重新上传、登记或审批。

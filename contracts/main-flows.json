@@ -1305,6 +1305,27 @@
           ]
         },
         {
+          "id": "custom-chart-configuration",
+          "name": "项目新统计自定义图表的字段发现、建图、筛选和统计结果读取",
+          "commands": [
+            "statistics project chart context",
+            "statistics project dashboard create",
+            "statistics project chart configure",
+            "statistics project chart query"
+          ],
+          "status": "verified",
+          "review": {
+            "method": "production-native-http-create-query-update-readback",
+            "evidenceScope": "password-representative-project-task-and-datasheet",
+            "note": "正式环境独立项目验证任务数字卡、任务分组柱状图、数据表指标卡和有序漏斗，临时查询未改动保存筛选，保存后读回实际结果。"
+          },
+          "schemas": [
+            "rsq schema \"statistics project chart context\"",
+            "rsq schema \"statistics project chart configure\"",
+            "rsq schema \"statistics project chart query\""
+          ]
+        },
+        {
           "id": "drilldown",
           "name": "任务、风险、流程与数据表图表来源发现、正常分页和必要下钻",
           "commands": [
@@ -1330,7 +1351,7 @@
         }
       ],
       "later": [
-        "项目集、全部图表指标与罕见筛选组合。"
+        "项目集模块目录已线上读回，组织项目集数量上限阻塞创建临时项目集验收；全部图表指标和罕见筛选组合待扩展验证。"
       ],
       "status": "verified"
     },

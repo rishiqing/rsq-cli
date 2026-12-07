@@ -493,10 +493,10 @@
       }
     ],
     "operationAudit": {
-      "reviewedContracts": 1365,
+      "reviewedContracts": 1368,
       "executable": 738,
-      "requiresBusinessContext": 627,
-      "verified": 0,
+      "requiresBusinessContext": 630,
+      "verified": 3,
       "pending": 36,
       "stale": 1319,
       "independentlyObserved": 0
@@ -16280,6 +16280,60 @@
               "executableCommands": [
                 "statistics project chart export"
               ]
+            },
+            {
+              "operationId": "rsq.a087c097d817",
+              "context": "自定义统计图表",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/v1/kanbanChildCrud/listByKanbanCollection",
+              "effect": "read",
+              "status": "available"
+            },
+            {
+              "operationId": "rsq.4e40764c97da",
+              "context": "自定义统计图表",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/api/v3/template/settingList",
+              "effect": "read",
+              "status": "available"
+            },
+            {
+              "operationId": "rsq.8bc0510d9830",
+              "context": "自定义统计图表",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/v1/department/list",
+              "effect": "read",
+              "status": "available"
+            },
+            {
+              "operationId": "rsq.057d3f769627",
+              "context": "自定义统计图表",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/mt/loom/datasheet/{datasheetId}/fieldsByValueType",
+              "effect": "read",
+              "status": "available"
+            },
+            {
+              "operationId": "rsq.114540ff8990",
+              "context": "自定义统计图表",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/mt/loom/datasheet/{datasheetId}/fields",
+              "effect": "read",
+              "status": "available"
+            },
+            {
+              "operationId": "rsq.4df104eda21f",
+              "context": "自定义统计图表",
+              "role": "read",
+              "method": "GET",
+              "route": "/task/mt/loom/datasheet/{datasheetId}/uniqValue",
+              "effect": "read",
+              "status": "available"
             }
           ],
           "prerequisites": [
@@ -16377,7 +16431,10 @@
             "closure.statistics.project.options.projects.list",
             "closure.statistics.project.options.sort-list.list",
             "closure.statistics.project.options.value-fields.list",
-            "closure.export.statistics-project-chart-export"
+            "closure.export.statistics-project-chart-export",
+            "closure.statistics.project.chart.context",
+            "closure.statistics.project.chart.configure",
+            "closure.statistics.project.chart.query"
           ],
           "contract": "pending",
           "validation": {
@@ -198217,30 +198274,11 @@
       ]
     },
     "rsq.a087c097d817": {
-      "status": "stale",
-      "verifiedChecks": [],
-      "evidenceStatus": {
-        "caller": "pending",
-        "independent-request": "pending"
-      },
-      "missingChecks": [
-        "caller",
-        "implementation",
-        "encoding",
-        "response",
-        "permissions",
-        "effect",
-        "idempotency",
-        "independent-request"
+      "status": "verified",
+      "verifiedChecks": [
+        "production-request"
       ],
-      "missingEvidence": [
-        "caller",
-        "implementation",
-        "independent-request"
-      ],
-      "issues": [
-        "尚未核对为可执行契约"
-      ]
+      "missingChecks": []
     },
     "rsq.8aa63553ff72": {
       "status": "stale",
@@ -198274,56 +198312,18 @@
       ]
     },
     "rsq.057d3f769627": {
-      "status": "stale",
-      "verifiedChecks": [],
-      "evidenceStatus": {
-        "caller": "pending",
-        "independent-request": "pending"
-      },
-      "missingChecks": [
-        "caller",
-        "implementation",
-        "encoding",
-        "response",
-        "permissions",
-        "effect",
-        "idempotency",
-        "independent-request"
+      "status": "verified",
+      "verifiedChecks": [
+        "production-request"
       ],
-      "missingEvidence": [
-        "caller",
-        "implementation",
-        "independent-request"
-      ],
-      "issues": [
-        "尚未核对为可执行契约"
-      ]
+      "missingChecks": []
     },
     "rsq.4df104eda21f": {
-      "status": "stale",
-      "verifiedChecks": [],
-      "evidenceStatus": {
-        "caller": "pending",
-        "independent-request": "pending"
-      },
-      "missingChecks": [
-        "caller",
-        "implementation",
-        "encoding",
-        "response",
-        "permissions",
-        "effect",
-        "idempotency",
-        "independent-request"
+      "status": "verified",
+      "verifiedChecks": [
+        "production-request"
       ],
-      "missingEvidence": [
-        "caller",
-        "implementation",
-        "independent-request"
-      ],
-      "issues": [
-        "尚未核对为可执行契约"
-      ]
+      "missingChecks": []
     },
     "rsq.9335220c3e03": {
       "status": "stale",
