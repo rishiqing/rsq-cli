@@ -19,7 +19,11 @@ try {
   execFileSync('npm', ['install', '--prefix', consumer, '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--registry=https://registry.npmjs.org/', '--userconfig', userConfig, '--globalconfig', globalConfig, '--cache', join(directory, 'cache'), archive], { encoding: 'utf8', stdio: 'pipe', env: installEnv })
   const cli = resolve(consumer, 'node_modules/@rishiqing/rsq-cli/dist/cli.js')
   const run = args => execFileSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: join(directory, 'config') }, maxBuffer: 8 * 1024 * 1024 })
-  for (const args of [['schema'], ['schema', 'login'], ['schema', 'task get'], ['schema', 'project template create'], ['schema', 'workflow'], ['coverage', '--core'], ['auth', 'status']]) JSON.parse(run(args))
+  for (const args of [
+    ['schema'], ['schema', 'login'], ['schema', 'task get'], ['schema', 'project template create'], ['schema', 'workflow'],
+    ['schema', 'project workflow form formula preview'], ['schema', 'task template formula preview'], ['schema', 'datasheet formula preview'],
+    ['coverage', '--core'], ['auth', 'status'],
+  ]) JSON.parse(run(args))
   if (!run(['--version']).trim()) throw Error('Missing installed version')
   if (process.platform !== 'win32') execFileSync(join(consumer, 'node_modules/.bin/rsq'), ['--version'], { stdio: 'pipe' })
   const pkg = JSON.parse(await readFile(join(unpacked, 'package/package.json')))

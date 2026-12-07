@@ -46,6 +46,9 @@ import { prepareProjectCollection, verifyProjectCollection, describeProjectColle
 import { isConfigurableAction, validateActionEditInputs } from './workflow-action-edits.js'
 import { prepareGraphActionAttributes, previewGraphActionLookups } from './workflow-action-prepare.js'
 import { prepareWorkflowContext, verifyWorkflowContext, describeWorkflowConfiguration, describeWorkflowFormRecords } from './workflow-context.js'
+import { checkedPreview, describeFormula, prepareFormulaConfiguration, prepareFormulaEvaluation } from './formula-configuration.js'
+import { formulaSchema, formulaWorkflows, type FormulaAction } from './formula-workflows.js'
+import { parseFormula, type FormulaDomain } from './formula-expression.js'
 import { verifyWorkflowLifecycle, describeWorkflowInstance, describeWorkflowArrangement, validateWorkflowStepObservation } from './workflow-lifecycle.js'
 import { prepareOkrContext, verifyOkrContext, describeOkrContext } from './okr-context.js'
 import { runOkrAction, validateOkrActionWorkflow, type OkrAction } from './okr-actions.js'
@@ -91,6 +94,7 @@ import { describeProjectWorkflowModules, scopeWorkflowContracts, validateWorkflo
 
 export type Value = unknown
 export type Workflow = {
+  formula?: { domain: FormulaDomain; action: FormulaAction }
   usageAction?: string; usageTemplate?: boolean; usageProject?: boolean
   workflowScope?: 'project' | 'standalone' | 'automatic'
   statisticsDrilldownAction?: StatisticsDrilldownAction
@@ -110,7 +114,7 @@ export type Workflow = {
   output: Value; outputAdapter?: 'workflow-templates' | 'company-okr-statistics' | 'replay-push-rules' | 'workflow-statistics' | 'company-usage' | 'okr-superiors' | 'okr-views' | 'company-role' | 'identity-settings' | 'archive' | 'collection-fields' | 'replay-created-tasks' | 'replay-okr-relations' | 'replay-relations' | 'replay-template-components' | 'replay-statistics' | 'okr-cycles' | 'cooperation' | 'project-context' | 'search' | 'efficiency' | 'task-hours' | 'contact' | 'notifications' | 'personal-resources' | 'datasheet-description' | 'datasheet-import' | 'collection-roadmap' | 'collection-stages' | 'workflow-configuration' | 'workflow-instance' | 'task-template' | 'task-attachments' | 'file-items' | 'workflow-arrangement' | 'okr-objectives' | 'okr-planning' | 'deliverable-context' | 'deliverable-files' | 'replay-template' | 'replay-score' | 'replay-features' | 'access-context' | 'execution-workspace'
 }
 const workflowDefinitions = JSON.parse(readFileSync(new URL('../contracts/workflows.json', import.meta.url), 'utf8')) as { version: number; workflows: Workflow[] }
-export const workflows = { ...workflowDefinitions, workflows: scopeWorkflowContracts(workflowDefinitions.workflows) }
+export const workflows = { ...workflowDefinitions, workflows: scopeWorkflowContracts([...workflowDefinitions.workflows, ...formulaWorkflows(workflowDefinitions.workflows)]) }
 export function validateWorkflowPermissions(flow: Workflow, index: number) {
   const step = flow.steps[index]
   if (step.permissions === undefined) return
@@ -165,6 +169,7 @@ function equivalent(actual: unknown, expected: unknown, identifier = false) {
 export function workflowSchema(flow: Workflow) {
   return { ...flow, executable: flow.steps.every(s => catalog.operations.some(op => op.id === s.operationId && op.review === 'reviewed')),
     access: accessDescription(flow),
+    ...(flow.formula && { formula: formulaSchema(flow) }),
     ...(workflowScopeSchema(flow) && { scope: workflowScopeSchema(flow) }),
     confirmation: flow.effect === 'destructive' ? 'required' : 'not_required',
     context: flow.steps.map(step => ({ id: step.id, operationId: step.operationId, description: step.description,
@@ -245,6 +250,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
     if (step.collectPages) { validateCursorPages(op, step.collectPages); if (step.forEach || step.transfer || step.resources || step.readback) throw new RsqError('INVALID_CONTRACT', '分页读取不能混合批次写入、传输或断言重读。', 6) }
     if (step.readback && (op.effect !== 'read' || op.idempotency !== 'idempotent' || !step.verify && !step.assertions?.length || step.forEach || step.transfer || step.resources || !Number.isInteger(step.readback.attempts) || step.readback.attempts < 1 || step.readback.attempts > 5 || !Number.isInteger(step.readback.delayMs) || step.readback.delayMs < 50 || step.readback.delayMs > 2000)) throw new RsqError('INVALID_CONTRACT', '仅可为无资源创建的幂等读取声明有界断言等待。', 6)
   }
+  if (flow.formula && flow.formula.action !== 'context') parseFormula(input.expression)
   if (options.dryRun) return { dryRun: true, command: flow.command, effect: flow.effect,
     ...(workflowScopeSchema(flow) && { scope: workflowScopeSchema(flow) }),
     inputFields: Object.keys(input), steps: flow.steps.map((step, index) => ({ id: step.id, description: step.description,
@@ -318,7 +324,11 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
         results.actionAttributes = await prepareGraphActionAttributes(ctx, input, results, session, options)
         resolvingActionChoices = false
       }
-      const args = step.prepare === 'project-module-mode'
+      const args = flow.formula && step.prepare === 'formula-evaluate'
+        ? prepareFormulaEvaluation(flow, input, results)
+        : flow.formula?.action === 'configure' && step.prepare === 'formula-configure'
+        ? prepareFormulaConfiguration(flow, input, results, session)
+        : step.prepare === 'project-module-mode'
         ? projectModuleCreationInput(asObject(resolve(step.input, input, results)))
         : step.prepare?.startsWith('web-export-')
         ? prepareWebExport(step.prepare, input, results, asObject(resolve(step.input, input, results)))
@@ -359,6 +369,9 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
         if (step.verify === 'okr-views') verifyOkrView(input, results, step.id, session)
         if (step.verify === 'company-role') verifyCompanyRole(input, results, step.id, session)
         if (step.verify === 'identity-settings') verifyIdentitySettings(results, step.id, session)
+        if (flow.formula && flow.formula.action !== 'context' && step.id === 'nativeFormula') {
+          results.formulaPreview = checkedPreview(flow.formula.domain, results)
+        }
         if (step.verify === 'archive') verifyArchive(input, results, step.id)
         if (step.verify === 'datasheet') verifyDatasheet(results)
         if (step.verify === 'statistics') verifyStatistics(results)
@@ -406,7 +419,11 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
         }
       }
     } catch (error) {
-      const failure = error instanceof RsqError ? error : new RsqError('WORKFLOW_FAILED', '业务步骤未能完成。')
+      const unavailable = step.id === 'nativeFormula' && error instanceof RsqError &&
+        (error.code === 'NOT_FOUND' || [404, 405, 501].includes(Number(error.details?.httpStatus)))
+      const failure = unavailable
+        ? new RsqError('FORMULA_ENGINE_UNAVAILABLE', '该模块的原引擎试算服务尚不可用。未提交公式字段修改。', 5)
+        : error instanceof RsqError ? error : new RsqError('WORKFLOW_FAILED', '业务步骤未能完成。')
       const uncertain = !resolvingActionChoices && effect !== 'read' && !responseReceived && (['NETWORK_ERROR', 'TIMEOUT', 'UNEXPECTED_RESPONSE', 'RESPONSE_SCHEMA_MISMATCH', 'STORAGE_TRANSFER_UNKNOWN'].includes(failure.code)
         || failure.code === 'HTTP_ERROR' && Number(failure.details?.httpStatus) >= 500
         || failure.code === 'BUSINESS_ERROR' && /^5\d{5}$/.test(String(failure.details?.upstreamCode)))
@@ -420,6 +437,13 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
     }
   }
   try {
+    if (flow.formula) {
+      const result = describeFormula(flow, input, results)
+      const fieldId = asObject(result.target).fieldId
+      if (result.saved === true && typeof fieldId === 'string') resources.fieldId = fieldId
+      const output = { command: flow.command, completedSteps: completed, resources, result }
+      return results.workflowBinding ? { ...output, scope: results.workflowBinding } : output
+    }
     if (flow.command === 'project workflow modules list') return { command: flow.command, completedSteps: completed, resources, result: describeProjectWorkflowModules(input, results) }
     if (flow.command === 'workflow form records list') return { command: flow.command, completedSteps: completed, resources,
       result: describeWorkflowFormRecords(input, results) }
@@ -430,6 +454,7 @@ async function executeWorkflowSteps(ctx: Context, flow: Workflow, input: JsonObj
     const failure = error instanceof RsqError ? error : new RsqError('WORKFLOW_FAILED', '业务结果无法整理。')
     Object.assign(resources, asObject(asObject(results.prepared).resources))
     throw new RsqError(failure.code, failure.message, failure.exit, { workflow: flow.id, failedStep: 'output', completedSteps: completed,
-      resources, writeOutcome: 'check-completed-steps', retry: 'manual-after-readback', automaticRollback: false })
+      resources, writeOutcome: 'check-completed-steps', retry: 'manual-after-readback', automaticRollback: false,
+      ...(flow.formula && failure.details && { cause: failure.details }) })
   }
 }

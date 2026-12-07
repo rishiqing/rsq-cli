@@ -669,7 +669,20 @@ export function auditWorkflows(definition, catalog, businessScope) {
           step.prepare === 'project-context-module-mode-readback' && step.id === 'verifiedWorkflowMode' && step.verify === 'project-context' &&
             op?.id === 'rsq.38741e60b872' && op.method === 'GET' && op.route === '/task/workflow/application' && ['created', 'membership', 'verified'].every(id => steps.has(id))
         )
-        if (!projectModuleMode && !isWebExportAdapter(step.prepare, op, steps) && !workspaceTask && !archive && !datasheet && !statistics && !cooperation && !action && !collection && !workflow && !okr && !deliverable && !library && !replay && !replayStatistics && !replayCreatedTask && !replayOkr && !replayRelations && !application && !task && !execution && !notice && !contact && !taskHours && !efficiency && !search && !projectContext) issues.push('invalid workflow adapter: ' + flow.id)
+        const formulaPaths = {
+          workflow: ['PUT', '/task/workflow/form', 'workflow-lifecycle', ['source', 'forms', 'original', 'formulaSteps', 'dependencies']],
+          task: ['PUT', '/task/api/v3/template', 'task-template', ['project', 'company', 'available', 'original']],
+          datasheet: ['POST', '/task/mt/resource/apply/changesets', 'datasheet', ['targetIdentity', 'targetProject', 'targetModules', 'context']],
+        }
+        const formulaPath = formulaPaths[flow.formula?.domain]
+        const formula = formulaPath && formulaPath[3].every(id => steps.has(id)) && (
+          step.prepare === 'formula-evaluate' && step.id === 'nativeFormula' &&
+            op?.id === 'rsq.formula-native-' + flow.formula.domain && op?.method === 'POST' && op?.effect === 'read' ||
+          step.prepare === 'formula-configure' && flow.formula.action === 'configure' && flow.effect === 'destructive' &&
+            op?.method === formulaPath[0] && op?.route === formulaPath[1] && flow.steps.at(-1).verify === formulaPath[2] && steps.has('nativeFormula') &&
+            (flow.formula.domain === 'datasheet' || steps.has('freshFormulaDefinition'))
+        )
+        if (!formula && !projectModuleMode && !isWebExportAdapter(step.prepare, op, steps) && !workspaceTask && !archive && !datasheet && !statistics && !cooperation && !action && !collection && !workflow && !okr && !deliverable && !library && !replay && !replayStatistics && !replayCreatedTask && !replayOkr && !replayRelations && !application && !task && !execution && !notice && !contact && !taskHours && !efficiency && !search && !projectContext) issues.push('invalid workflow adapter: ' + flow.id)
         steps.add('prepared')
       }
       if (!step.id || steps.has(step.id)) issues.push('duplicate workflow step: ' + flow.id)

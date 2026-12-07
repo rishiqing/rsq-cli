@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomInt, randomUUID } from 'node:crypto'
 import { asObject, RsqError, type JsonObject } from './core.js'
 import { catalog } from './operations.js'
 import { buildHoursMutation, verifyTaskHours } from './task-hours.js'
@@ -44,6 +44,8 @@ function definition(value: JsonObject, fresh = false): JsonObject {
   if (fresh && field.id != null) throw new RsqError('INVALID_INPUT', '新字段不接受已有字段 ID。', 2)
   field.type = type
   if (field.id == null && controlledFieldTypes.has(Number(type)) && !field.authId) field.authId = randomUUID().replaceAll('-', '')
+  // Task formulas are evaluated against the stored factor, including subtable columns.
+  if (field.id == null && !field.factor) field.factor = '$_field_' + randomInt(10_000_000_000_000, 100_000_000_000_000) + '_$'
   if (Array.isArray(field.selector)) {
     const options = rows(field.selector), used = new Set<string>()
     let maximum = options.reduce((maximum, option) => typeof option.value === 'string' && /^[1-9][0-9]*$/.test(option.value) && BigInt(option.value) > maximum ? BigInt(option.value) : maximum, 0n)
@@ -64,7 +66,7 @@ function ownership(before: JsonObject[], after: JsonObject[]) {
     const original = before.find(item => same(item.id, field.id))
     if (!original || seen.has(String(field.id))) throw new RsqError('INVALID_INPUT', '字段 ID 不属于当前模板或出现重复。', 2)
     seen.add(String(field.id))
-    if (original.authId !== field.authId) throw new RsqError('INVALID_INPUT', '已有字段的权限标识不能修改。', 2)
+    if ((original.authId ?? undefined) !== (field.authId ?? undefined)) throw new RsqError('INVALID_INPUT', '已有字段的权限标识不能修改。', 2)
     if (Number(original.type) !== Number(field.type)) throw new RsqError('INVALID_INPUT', '已有字段不能直接变更类型；请显式新增并处理旧字段依赖。', 2)
     const options = new Set<string>()
     for (const option of rows(field.selector ?? [])) if (option.id != null) {

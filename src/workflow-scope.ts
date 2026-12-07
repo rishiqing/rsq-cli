@@ -11,6 +11,7 @@ const projectResource: Schema = { type: 'string', pattern: '^[1-9][0-9]*$', desc
 const scopedApplications = new Set([
   'configuration inspect', 'configuration graph inspect', 'configuration graph apply', 'configuration deploy',
   'form describe', 'form clone', 'form define', 'form replace', 'form remove',
+  'form formula context', 'form formula preview', 'form formula configure',
   'form field add', 'form field configure', 'form field remove', 'step insert', 'step configure', 'step remove', 'instance start',
 ])
 const scopedInstances = new Set(['instance inspect', 'instance fill', 'instance act', 'instance close', 'instance reopen', 'instance transfer'])

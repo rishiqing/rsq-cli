@@ -6,7 +6,7 @@ const rules = [
   /@mt\//,
   /https?:\/\/[^\s"'<>]*\.timetask\.cn(?:[\s"'<>/:]|$)/i,
   /rishiqing(?:-monorepo|BackEnd)/i,
-  /@(?:apps|packages)\/[\w-]+\//,
+  /@(?:apps|packages|pages)\/[\w-]+\//,
   /https?:\/\/[^\s"'<>]*gitlab\.[^\s"'<>/]+/i,
   /(?:rishiqing-(?:front|backend)|front-and-backend|third-party-backend)\/[\w-]+/,
   /(?:grails-app|rsqBiz)\//,

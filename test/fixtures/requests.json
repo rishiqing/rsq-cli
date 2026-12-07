@@ -29805,5 +29805,139 @@
         ]
       }
     }
+  ],
+  "rsq.formula-native-workflow": [
+    {
+      "origin": "handwritten-native-preview-contract",
+      "input": {
+        "query": {
+          "applicationId": "100",
+          "formId": "101"
+        },
+        "body": {
+          "expression": "ROUND(1.25, 1)",
+          "cases": [
+            {
+              "values": {}
+            }
+          ],
+          "precision": 2
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "/task/workflow/form/formula/preview?applicationId=100&formId=101",
+        "body": {
+          "expression": "ROUND(1.25, 1)",
+          "cases": [
+            {
+              "values": {}
+            }
+          ],
+          "precision": 2
+        }
+      },
+      "response": {
+        "code": 200,
+        "data": {
+          "functions": [
+            "ROUND"
+          ],
+          "results": [
+            {
+              "value": "1.3"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "rsq.formula-native-task": [
+    {
+      "origin": "handwritten-native-preview-contract",
+      "input": {
+        "query": {
+          "templateId": "201",
+          "projectId": "200"
+        },
+        "body": {
+          "expression": "ROUND(1.25, 1)",
+          "cases": [
+            {
+              "values": {}
+            }
+          ],
+          "precision": 2
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "/task/api/v3/template/formula/preview?templateId=201&projectId=200",
+        "body": {
+          "expression": "ROUND(1.25, 1)",
+          "cases": [
+            {
+              "values": {}
+            }
+          ],
+          "precision": 2
+        }
+      },
+      "response": {
+        "functions": [
+          "ROUND"
+        ],
+        "results": [
+          {
+            "value": "1.3"
+          }
+        ]
+      }
+    }
+  ],
+  "rsq.formula-native-datasheet": [
+    {
+      "origin": "handwritten-native-preview-contract",
+      "input": {
+        "path": {
+          "datasheetId": "dstFixture"
+        },
+        "body": {
+          "expression": "ROUND(1.25, 1)",
+          "cases": [
+            {
+              "values": {}
+            }
+          ],
+          "revision": 5
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "/task/mt/datasheet/dstFixture/formula/preview",
+        "body": {
+          "expression": "ROUND(1.25, 1)",
+          "cases": [
+            {
+              "values": {}
+            }
+          ],
+          "revision": 5
+        }
+      },
+      "response": {
+        "code": 200,
+        "data": {
+          "functions": [
+            "ROUND"
+          ],
+          "results": [
+            {
+              "value": 1.3
+            }
+          ]
+        }
+      }
+    }
   ]
 }

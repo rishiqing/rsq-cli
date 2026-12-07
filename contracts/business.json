@@ -493,11 +493,11 @@
       }
     ],
     "operationAudit": {
-      "reviewedContracts": 1362,
+      "reviewedContracts": 1365,
       "executable": 738,
-      "requiresBusinessContext": 624,
+      "requiresBusinessContext": 627,
       "verified": 0,
-      "pending": 33,
+      "pending": 36,
       "stale": 1319,
       "independentlyObserved": 0
     },
@@ -505,7 +505,7 @@
     "missingCapabilities": [],
     "unauditedEntries": [
       {
-        "source": "@pages/rishiqing-main-frame/src/components/navigation/Navigation.Data.tsx",
+        "source": "主导航",
         "domainIds": [
           "task",
           "okr",
@@ -1187,7 +1187,7 @@
         "status": "pending"
       },
       {
-        "source": "@pages/rishiqing-share/src/services/basic.js",
+        "source": "分享入口",
         "domainIds": [
           "share"
         ],
@@ -1239,7 +1239,7 @@
         }
       },
       {
-        "source": "@pages/rishiqing-main-frame/src/components/navigation/Navigation.Avatar.tsx",
+        "source": "头像菜单",
         "domainIds": [
           "identity"
         ],
@@ -1253,7 +1253,7 @@
         }
       },
       {
-        "source": "@pages/rishiqing-main-frame/src/components/navigation/Navigation.Search.tsx",
+        "source": "全局搜索入口",
         "domainIds": [
           "search"
         ],
@@ -1267,7 +1267,7 @@
         }
       },
       {
-        "source": "@pages/rishiqing-main-frame/src/components/navigation/Navagation.Notify.tsx",
+        "source": "通知入口",
         "domainIds": [
           "notify"
         ],
@@ -22238,6 +22238,15 @@
           "review": "in-progress",
           "bindings": [
             {
+              "operationId": "rsq.formula-native-datasheet",
+              "context": "datasheet",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/mt/datasheet/{datasheetId}/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
+            {
               "operationId": "rsq.014cd5121104",
               "context": "datasheet",
               "role": "read",
@@ -23129,6 +23138,9 @@
           "workflows": [
             "closure.datasheet.field.create",
             "closure.datasheet.field.configure",
+            "closure.datasheet.formula.context",
+            "closure.datasheet.formula.preview",
+            "closure.datasheet.formula.configure",
             "closure.datasheet.field.convert",
             "closure.datasheet.field.delete"
           ],
@@ -63368,6 +63380,15 @@
           "review": "pending",
           "bindings": [
             {
+              "operationId": "rsq.formula-native-task",
+              "context": "task-template/manage",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/api/v3/template/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
+            {
               "operationId": "rsq.87743b1e7fd8",
               "context": "task-template/manage",
               "role": "write",
@@ -65823,6 +65844,9 @@
             "closure.task.template.configure",
             "closure.task.template.field.add",
             "closure.task.template.field.configure",
+            "closure.task.template.formula.context",
+            "closure.task.template.formula.preview",
+            "closure.task.template.formula.configure",
             "closure.task.template.field.remove",
             "closure.task.template.remove",
             "closure.task.template.default.set",
@@ -65880,6 +65904,15 @@
           "name": "模板字段配置与实际任务赋值",
           "review": "pending",
           "bindings": [
+            {
+              "operationId": "rsq.formula-native-task",
+              "context": "task-template/fields",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/api/v3/template/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
             {
               "operationId": "rsq.87743b1e7fd8",
               "context": "task-template/fields",
@@ -68143,6 +68176,9 @@
             "closure.task.template.configure",
             "closure.task.template.field.add",
             "closure.task.template.field.configure",
+            "closure.task.template.formula.context",
+            "closure.task.template.formula.preview",
+            "closure.task.template.formula.configure",
             "closure.task.template.field.remove",
             "closure.project.template.task-type.inspect",
             "closure.project.template.task-type.configure",
@@ -80851,6 +80887,15 @@
           ],
           "bindings": [
             {
+              "operationId": "rsq.formula-native-workflow",
+              "context": "按实际流程所属入口使用",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/workflow/form/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
+            {
               "operationId": "rsq.project-workflow-cover",
               "context": "按实际流程所属入口使用",
               "role": "business",
@@ -81674,6 +81719,19 @@
               "executableCommands": [
                 "project workflow instance free start"
               ]
+            },
+            {
+              "operationId": "rsq.fef70e5a849d",
+              "context": "project/workflow",
+              "role": "read",
+              "catalogMatches": 1,
+              "executableCommands": [
+                "workflow form step list"
+              ],
+              "method": "GET",
+              "route": "/task/workflow/form/stepList",
+              "effect": "read",
+              "status": "available"
             }
           ],
           "workflows": [
@@ -81684,6 +81742,9 @@
             "closure.project.workflow.form.replace",
             "closure.project.workflow.form.field.add",
             "closure.project.workflow.form.field.configure",
+            "closure.project.workflow.form.formula.context",
+            "closure.project.workflow.form.formula.preview",
+            "closure.project.workflow.form.formula.configure",
             "closure.project.workflow.form.field.remove",
             "closure.project.workflow.form.remove",
             "closure.project.workflow.step.insert",
@@ -85963,6 +86024,24 @@
           "review": "pending",
           "bindings": [
             {
+              "operationId": "rsq.formula-native-task",
+              "context": "field/definitions",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/api/v3/template/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
+            {
+              "operationId": "rsq.formula-native-workflow",
+              "context": "field/definitions",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/workflow/form/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
+            {
               "operationId": "rsq.38741e60b872",
               "context": "field/definitions",
               "role": "write",
@@ -86557,6 +86636,19 @@
                 ],
                 "issues": []
               }
+            },
+            {
+              "operationId": "rsq.fef70e5a849d",
+              "context": "field/definitions",
+              "role": "read",
+              "catalogMatches": 1,
+              "executableCommands": [
+                "workflow form step list"
+              ],
+              "method": "GET",
+              "route": "/task/workflow/form/stepList",
+              "effect": "read",
+              "status": "available"
             }
           ],
           "prerequisites": [
@@ -86717,10 +86809,16 @@
             "closure.workflow.form.replace",
             "closure.workflow.form.field.add",
             "closure.workflow.form.field.configure",
+            "closure.workflow.form.formula.context",
+            "closure.workflow.form.formula.preview",
+            "closure.workflow.form.formula.configure",
             "closure.workflow.form.field.remove",
             "closure.task.template.configure",
             "closure.task.template.field.add",
             "closure.task.template.field.configure",
+            "closure.task.template.formula.context",
+            "closure.task.template.formula.preview",
+            "closure.task.template.formula.configure",
             "closure.task.template.field.remove",
             "closure.project.template.task-type.configure",
             "closure.project.template.task-type.field.add",
@@ -90057,6 +90155,24 @@
           "review": "pending",
           "bindings": [
             {
+              "operationId": "rsq.formula-native-task",
+              "context": "field/relations",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/api/v3/template/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
+            {
+              "operationId": "rsq.formula-native-workflow",
+              "context": "field/relations",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/workflow/form/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
+            {
               "operationId": "rsq.38741e60b872",
               "context": "field/relations",
               "role": "write",
@@ -90447,6 +90563,19 @@
                 ],
                 "issues": []
               }
+            },
+            {
+              "operationId": "rsq.fef70e5a849d",
+              "context": "field/relations",
+              "role": "read",
+              "catalogMatches": 1,
+              "executableCommands": [
+                "workflow form step list"
+              ],
+              "method": "GET",
+              "route": "/task/workflow/form/stepList",
+              "effect": "read",
+              "status": "available"
             }
           ],
           "prerequisites": [
@@ -90502,10 +90631,16 @@
             "closure.workflow.form.replace",
             "closure.workflow.form.field.add",
             "closure.workflow.form.field.configure",
+            "closure.workflow.form.formula.context",
+            "closure.workflow.form.formula.preview",
+            "closure.workflow.form.formula.configure",
             "closure.workflow.form.field.remove",
             "closure.task.template.configure",
             "closure.task.template.field.add",
             "closure.task.template.field.configure",
+            "closure.task.template.formula.context",
+            "closure.task.template.formula.preview",
+            "closure.task.template.formula.configure",
             "closure.task.template.field.remove",
             "closure.project.template.task-type.configure",
             "closure.project.template.task-type.field.add",
@@ -91241,6 +91376,15 @@
           "name": "表单和字段完整配置",
           "review": "pending",
           "bindings": [
+            {
+              "operationId": "rsq.formula-native-workflow",
+              "context": "workflow/forms",
+              "role": "read",
+              "method": "POST",
+              "route": "/task/workflow/form/formula/preview",
+              "effect": "read",
+              "status": "available"
+            },
             {
               "operationId": "rsq.38741e60b872",
               "context": "workflow/forms",
@@ -97555,6 +97699,19 @@
               "executableCommands": [
                 "workflow export"
               ]
+            },
+            {
+              "operationId": "rsq.fef70e5a849d",
+              "context": "workflow/forms",
+              "role": "read",
+              "catalogMatches": 1,
+              "executableCommands": [
+                "workflow form step list"
+              ],
+              "method": "GET",
+              "route": "/task/workflow/form/stepList",
+              "effect": "read",
+              "status": "available"
             }
           ],
           "prerequisites": [
@@ -98271,6 +98428,9 @@
             "closure.workflow.form.replace",
             "closure.workflow.form.field.add",
             "closure.workflow.form.field.configure",
+            "closure.workflow.form.formula.context",
+            "closure.workflow.form.formula.preview",
+            "closure.workflow.form.formula.configure",
             "closure.workflow.form.field.remove",
             "closure.workflow.form.remove",
             "closure.workflow.datasheet.inspect",
@@ -173808,6 +173968,21 @@
     }
   ],
   "operations": {
+    "rsq.formula-native-workflow": {
+      "status": "pending",
+      "verifiedChecks": [],
+      "missingChecks": ["production-request"]
+    },
+    "rsq.formula-native-task": {
+      "status": "pending",
+      "verifiedChecks": [],
+      "missingChecks": ["production-request"]
+    },
+    "rsq.formula-native-datasheet": {
+      "status": "pending",
+      "verifiedChecks": [],
+      "missingChecks": ["production-request"]
+    },
     "rsq.da63365bd3a3": {
       "status": "stale",
       "verifiedChecks": [],

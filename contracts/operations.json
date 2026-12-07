@@ -612647,6 +612647,390 @@
       "requiresBusinessContext": [
         "project collection tasks export"
       ]
+    },
+    {
+      "id": "rsq.formula-native-workflow",
+      "route": "/task/workflow/form/formula/preview",
+      "method": "POST",
+      "service": "account",
+      "auth": "token",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "effect": "read",
+      "idempotency": "idempotent",
+      "response": "business",
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "functions"
+            ],
+            "properties": {
+              "functions": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "error": {
+                "type": "string"
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "object",
+            "properties": {
+              "formId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "applicationId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "formId",
+              "applicationId"
+            ],
+            "additionalProperties": false
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "expression": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "cases": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "values": {
+                      "type": "object"
+                    },
+                    "record": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "query",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "review": "reviewed",
+      "command": "workflow form formula evaluate-native",
+      "description": "在已核对的资源上下文中返回原生函数目录，或试算草稿公式。",
+      "encoding": "json",
+      "fields": [],
+      "examples": [
+        "rsq schema \"workflow form formula preview\""
+      ],
+      "requiresBusinessContext": [
+        "workflow form formula context",
+        "workflow form formula preview",
+        "workflow form formula configure",
+        "project workflow form formula context",
+        "project workflow form formula preview",
+        "project workflow form formula configure"
+      ]
+    },
+    {
+      "id": "rsq.formula-native-task",
+      "route": "/task/api/v3/template/formula/preview",
+      "method": "POST",
+      "service": "account",
+      "auth": "token",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "effect": "read",
+      "idempotency": "idempotent",
+      "response": "json",
+      "responseSchema": {
+        "type": "object",
+        "required": [
+          "functions"
+        ],
+        "properties": {
+          "functions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "error": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "object",
+            "properties": {
+              "templateId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "projectId": {
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "pattern": "^[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "templateId"
+            ],
+            "additionalProperties": false
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "expression": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "cases": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "values": {
+                      "type": "object"
+                    },
+                    "record": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "query",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "review": "reviewed",
+      "command": "task template formula evaluate-native",
+      "description": "在已核对的资源上下文中返回原生函数目录，或试算草稿公式。",
+      "encoding": "json",
+      "fields": [],
+      "examples": [
+        "rsq schema \"task template formula preview\""
+      ],
+      "requiresBusinessContext": [
+        "task template formula context",
+        "task template formula preview",
+        "task template formula configure"
+      ]
+    },
+    {
+      "id": "rsq.formula-native-datasheet",
+      "route": "/task/mt/datasheet/{datasheetId}/formula/preview",
+      "method": "POST",
+      "service": "account",
+      "auth": "both",
+      "methods": [
+        "password",
+        "wecom",
+        "dingtalk",
+        "feishu",
+        "wps"
+      ],
+      "effect": "read",
+      "idempotency": "idempotent",
+      "response": "business",
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "functions"
+            ],
+            "properties": {
+              "functions": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "error": {
+                "type": "string"
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "object",
+            "properties": {
+              "datasheetId": {
+                "type": "string",
+                "pattern": "^dst[A-Za-z0-9_-]+$"
+              }
+            },
+            "required": [
+              "datasheetId"
+            ],
+            "additionalProperties": false
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "expression": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384
+              },
+              "cases": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "values": {
+                      "type": "object"
+                    },
+                    "record": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "path",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "review": "reviewed",
+      "command": "datasheet formula evaluate-native",
+      "description": "在已核对的资源上下文中返回原生函数目录，或试算草稿公式。",
+      "encoding": "json",
+      "fields": [],
+      "examples": [
+        "rsq schema \"datasheet formula preview\""
+      ],
+      "requiresBusinessContext": [
+        "datasheet formula context",
+        "datasheet formula preview",
+        "datasheet formula configure"
+      ]
     }
   ]
 }

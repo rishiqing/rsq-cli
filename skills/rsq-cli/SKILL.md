@@ -137,6 +137,12 @@ OKR 规划与执行共用目标资源，不存在 CLI 自行定义的草稿状�
 
 `okr actions tasks context` 发现当前任务类型和公司成员，`okr actions task create` 在目标或其普通 KR 内原生创建任务；`link task/project/module` 关联已有资源，二者是不同闭环。`resultId` 必须来自该目标的普通 KR。`actionId` 是关系 ID，任务 UUID、项目 ID、模块 ID 和数据表 ID 不能互换。取消关联保留底层资源；贡献值 0 表示清零，排序邻居须属于相同类别。目标与 KR 的写入均独立读回，不能按最大 ID 推断创建结果。
 
+公式配置先按目标选择 `workflow form formula`、`task template formula` 或 `datasheet formula`。项目内的流程用 `project workflow form formula`。先查相应 Schema 和 `context`，从字段目录获取唯一引用、可用函数和子表。可用 `target: {"field":"公式字段"}` 更新，或用 `target: {"name":"计算结果"}` 新建。新建表单子表列时在 target 内提供 `parent`。任务的系统字段用 `{{系统/字段}}`，表单子表列用 `{{子表/字段}}`，引用另一个流程步骤用它在 context 返回的完整路径。
+
+将用户需求转换成 `expression` 和带独立预期的 `cases`。参与计算的字段写成 `{{字段}}`，每个样例用 `values` 填表达式中的引用，用 `expected` 填应得到的值。样例要体现与需求相关的零、空白、正常值和条件分支。先执行 `preview`，根据样例失败信息修正表达式。用预览的 `planVersion` 作为 `expectedPlan` 执行 `configure --yes`。配置命令重新验证样例和资源归属，并独立读回公式定义。预览调用当前模块的原引擎，`context` 返回该引擎的函数目录和可用的表达式示例。读取运行结果请分别查询流程实例表单、任务字段或数据表记录；`definitionVerified` 确认已保存的定义。`null` 是空值，`0` 是明确填写的零，子表的 `[]` 表示没有行。比较运算需要匹配字段类型；Java 类表单函数可能把数字转换为文本，样例按实际原生输出检查。对日期使用日历文本或毫秒时间戳；取当前时刻、随机数等函数可用 `expected: {"min": 1, "max": 10}` 指定允许区间。网络中断后先读当前配置。
+
+任务类型新建字段时会生成原生计算标识。历史任务字段如果在 `context` 显示 `binding: missing`，当前服务无法通过模板编辑补齐，选择已有计算标识的字段作为来源。表单本身的可初始化字段会在预览的 `initializedFields` 显示，并随公式保存。
+
 流程应用详情会保存默认应用、增加使用次数；列表会初始化分组。`workflow form clone` 虽然使用 GET，也会新建表单及字段。按 Schema 的副作用处理，失败后读取资源核对，不能重放创建。
 
 流程先用 `configuration inspect` 和 `configuration graph inspect` 获取表单、步骤和连线。`form define/field add/field configure/field remove` 保留未修改定义；传 `expectedDefinition` 可检测过期上下文。修改标准编排先读 `configuration graph inspect`，取 `arrangementVersion` 和当前连线。从零建标准编排可用 `workflow template context/apply` 或创建项目流程模块、`form define`、`step insert/configure`；先查 `configuration gateway context`。用其 `sources` 和人员、部门、小组目录选择条件：前序字段传 `sourceStepId`，本步骤用 `fieldId`，发起人/办理人用 `subject`。同一分支多条件用 `rules` 加 `match: all|any`。新建嵌套网关时选择现有分支内的普通步骤，取最新版本再执行 `configuration gateway create`。该命令创建并核对真实条件，部分成功按返回的 `resumeToken` 恢复。加动作前，选 `configuration graph inspect` 中 `editable: true` 的边，向 `configuration action context` 传同一 `from/to`。当前连线的成员、角色、上游表关联、可写字段和操作符从这里取。发送给发起人可用 `send-message` 和服务端返回的申请人角色；数据变更先选关联，再用 `stepId/fieldId` 读目标列。按 Schema 将 `actionEdits` 传给 `configuration graph apply`，`branchEdits` 可在已有分支插入步骤。`graph apply` 会保存并部署，再读回图和动作。实例通过 `instance inspect/fill/act` 发现实际字段、选项、填写和审批权限；结束或重新打开也会修改业务状态。
